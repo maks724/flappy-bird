@@ -28,6 +28,7 @@ jobs:
           mkdir -p www resources
           cp index.html www/
           cp manifest.json www/
+          pip install pillow
           python3 -c '
           from PIL import Image, ImageDraw
           img = Image.new("RGBA", (1024, 1024), (110, 193, 201, 255))
@@ -42,7 +43,7 @@ jobs:
           img.save("resources/splash.png")
           '
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/status-bar @capacitor/assets
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets
           npx cap init "Flappy Bird" "com.maks724.flappybird" --web-dir=www
           npx cap add android
           npx @capacitor/assets generate --android
@@ -50,7 +51,12 @@ jobs:
 
       - name: Enable True Fullscreen in Android
         run: |
-          sed -i 's/<\/resources>/<item name="android:windowFullscreen">true<\/item><item name="android:windowLayoutInDisplayCutoutMode">shortEdges<\/item><\/resources>/' android/app/src/main/res/values/styles.xml
+          python3 -c '
+          p = "android/app/src/main/res/values/styles.xml"
+          s = open(p).read()
+          s = s.replace("</resources>", "<item name=\"android:windowFullscreen\">true</item><item name=\"android:windowLayoutInDisplayCutoutMode\">shortEdges</item></resources>")
+          open(p, "w").write(s)
+          '
 
       - name: Build Debug APK
         run: |
