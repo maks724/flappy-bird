@@ -23,7 +23,7 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Create App Icon and Fullscreen Config
+      - name: Create App Icon and Capacitor Project
         run: |
           mkdir -p www resources
           cp index.html www/
@@ -49,23 +49,36 @@ jobs:
           npx @capacitor/assets generate --android
           npx cap sync android
 
-      - name: Enable True Fullscreen in Android
+      - name: Enable Fullscreen in MainActivity
         run: |
-          python3 -c '
-          p = "android/app/src/main/res/values/styles.xml"
-          s = open(p).read()
-          s = s.replace("</resources>", "<item name=\"android:windowFullscreen\">true</item><item name=\"android:windowLayoutInDisplayCutoutMode\">shortEdges</item></resources>")
-          open(p, "w").write(s)
-          '
+          MAIN_JAVA=$(find android/app/src/main/java -name "MainActivity.java")
+          cat << 'EOF' > "$MAIN_JAVA"
+          package com.maks724.flappybird;
+          import android.os.Bundle;
+          import android.view.View;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getWindow().getDecorView().setSystemUiVisibility(
+                      View.SYSTEM_UI_FLAG_FULLSCREEN |
+                      View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
+                      View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                  );
+              }
+          }
+          EOF
 
       - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../FlappyBird.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: FlappyBird-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: FlappyBird.apk
