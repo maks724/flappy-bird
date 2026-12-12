@@ -1,0 +1,17 @@
+{
+  "name": "Flappy Bird",
+  "short_name": "Flappy Bird",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#6ec1c9",
+  "theme_color": "#6ec1c9",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%236ec1c9'/%3E%3Cellipse cx='245' cy='265' rx='150' ry='110' fill='%23f8c830' stroke='%232d2319' stroke-width='18'/%3E%3Cellipse cx='245' cy='305' rx='110' ry='55' fill='%23ffee91'/%3E%3Cpolygon points='380,245 470,280 380,315' fill='%23e86101' stroke='%232d2319' stroke-width='16'/%3E%3Ccircle cx='315' cy='220' r='40' fill='%23ffffff' stroke='%232d2319' stroke-width='16'/%3E%3Ccircle cx='330' cy='220' r='18' fill='%23000000'/%3E%3Cellipse cx='195' cy='275' rx='65' ry='40' fill='%23fffad2' stroke='%232d2319' stroke-width='16'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
