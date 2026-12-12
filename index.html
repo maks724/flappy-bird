@@ -176,7 +176,7 @@ const shopNextBtn = { x: 251, y: 290, w: 44, h: 44 };
 const shopActionBtn = { x: 85, y: 365, w: 190, h: 44 };
 const shopBackBtn = { x: 102, y: 425, w: 156, h: 40 };
 let pipes = new Array(), coins = new Array(), effects = new Array(), particles = new Array();
-let secretTapCount = 0, lastSecretTapTime = 0;
+let secretTapCount = 0, lastSecretTapTime = 0, readyTimer = 0;
 function syncDifficultyWithWorld() {
 if (worldMode === "ARCADE") {
 velocityX = -4; openingSpace = 155; spawnInterval = 1500;
@@ -204,14 +204,18 @@ particles.push({ x: birdX - 4 + Math.random() * 8, y: birdY + birdHeight / 2 + M
 }
 }
 function startOrJump() {
-if (screenState === "MENU") {
-if (worldMode === "LEVELS" && !getItem(unlockedLevels, selectedLevel)) return;
-syncDifficultyWithWorld();
-birdY = boardHeight / 2 - 40;
-pipes = new Array(); coins = new Array(); effects = new Array(); particles = new Array();
-score = 0; screenState = "PLAYING"; velocityY = -8.5; lastSpawnTime = performance.now();
-spawnJumpParticles();
-} else if (screenState === "PLAYING") {
+    if (screenState === "MENU") {
+        if (worldMode === "LEVELS" && !getItem(unlockedLevels, selectedLevel)) return;
+        syncDifficultyWithWorld();
+        birdY = boardHeight / 2 - 40;
+        pipes = new Array(); coins = new Array(); effects = new Array(); particles = new Array();
+        score = 0; screenState = "READY"; readyTimer = 110;
+        velocityY = 0; birdAngle = 0;
+    } else if (screenState === "READY") {
+        screenState = "PLAYING";
+        velocityY = -8.5; lastSpawnTime = performance.now();
+        spawnJumpParticles();
+    } else if (screenState === "PLAYING") {
 velocityY = -8.5; spawnJumpParticles();
 } else if (screenState === "GAMEOVER" || screenState === "LEVEL_COMPLETE") {
 birdY = 345; velocityY = 0; wingAngle = 0; birdAngle = 0;
@@ -514,7 +518,19 @@ effects = effects.filter(ft => { ft.y -= 1.2; ft.life--; return ft.life > 0; });
 particles = particles.filter(tp => { tp.x += velocityX * 0.6; tp.y += 0.5; tp.size *= 0.94; tp.life--; return tp.life > 0; });
 if (screenState === "MENU" || screenState === "SHOP") {
 birdY = 345 + Math.sin(hoverTick) * 4; wingAngle = Math.sin(hoverTick * 2) * 0.35; birdAngle = 0; return;
-}
+}    if (screenState === "READY") {
+        birdY = (boardHeight / 2 - 40) + Math.sin(hoverTick * 1.5) * 5;
+        wingAngle = Math.sin(hoverTick * 2.5) * 0.35;
+        birdAngle = 0;
+        readyTimer--;
+        if (readyTimer <= 0) {
+            screenState = "PLAYING";
+            velocityY = -8.5;
+            lastSpawnTime = now;
+            spawnJumpParticles();
+        }
+        return;
+    }
 if (screenState !== "PLAYING") return;
 if (now - lastSpawnTime >= spawnInterval) { placePipes(); lastSpawnTime = now; }
 velocityY += gravity; birdY = Math.max(0, birdY + velocityY);
@@ -559,7 +575,15 @@ drawShadowText("Рекорд Аркады: " + arcadeHighScore, 14, 26);
 drawCoin(245, 11, 18, false);
 drawShadowText(String(totalCoins), 268, 26);
 if (screenState === "MENU") drawMenuScreen();
-else if (screenState === "SHOP") drawShopScreen();
+else if (screenState === "SHOP") drawShopScreen();    else if (screenState === "READY") {
+        drawBird(birdX, birdY, birdWidth, birdHeight, currentSkin);
+        const sec = Math.ceil(readyTimer / 60);
+        ctx.font = "bold 48px Arial";
+        drawShadowText(String(sec), (boardWidth - ctx.measureText(String(sec)).width) / 2, boardHeight / 2 - 80, "rgb(255,235,85)");
+        ctx.font = "bold 18px Arial";
+        const rText = "ПРИГОТОВЬТЕСЬ!";
+        drawShadowText(rText, (boardWidth - ctx.measureText(rText).width) / 2, boardHeight / 2 - 45);
+    }
 else if (screenState === "PLAYING") {
 drawBird(birdX, birdY, birdWidth, birdHeight, currentSkin);
 ctx.font = "bold 34px Arial";
