@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Flappy Bird</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#6ec1c9">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%236ec1c9'/%3E%3Cellipse cx='245' cy='265' rx='150' ry='110' fill='%23f8c830' stroke='%232d2319' stroke-width='18'/%3E%3Cellipse cx='245' cy='305' rx='110' ry='55' fill='%23ffee91'/%3E%3Cpolygon points='380,245 470,280 380,315' fill='%23e86101' stroke='%232d2319' stroke-width='16'/%3E%3Ccircle cx='315' cy='220' r='40' fill='%23ffffff' stroke='%232d2319' stroke-width='16'/%3E%3Ccircle cx='330' cy='220' r='18' fill='%23000000'/%3E%3Cellipse cx='195' cy='275' rx='65' ry='40' fill='%23fffad2' stroke='%232d2319' stroke-width='16'/%3E%3C/svg%3E">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background: #111820;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100dvh;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+            touch-action: manipulation;
+        }
+        canvas {
+            display: block;
+            max-width: 100vw;
+            max-height: 100dvh;
+            aspect-ratio: 360 / 640;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
+            border-radius: 10px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+<canvas id="gameCanvas" width="360" height="640"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const boardWidth = 360;
+const boardHeight = 640;
+
+let screenState = "MENU";
+let worldMode = "ARCADE";
+let selectedLevel = 0;
+
+const levels = [];
+function initLevels() {
+    levels.push({ title: "Уровень 1: День",   targetScore: 10, unlockCost: 0,  skyColor: "rgb(110,193,201)", cardColor: "rgba(45,85,90,0.75)",  velocityX: -4, openingSpace: 165, spawnInterval: 1550, sceneType: 0 });
+    levels.push({ title: "Уровень 2: Закат",  targetScore: 15, unlockCost: 15, skyColor: "rgb(224,122,72)",  cardColor: "rgba(102,52,32,0.78)", velocityX: -4, openingSpace: 150, spawnInterval: 1450, sceneType: 1 });
+    levels.push({ title: "Уровень 3: Ночь",   targetScore: 20, unlockCost: 30, skyColor: "rgb(32,42,76)",    cardColor: "rgba(22,28,52,0.82)",  velocityX: -5, openingSpace: 140, spawnInterval: 1350, sceneType: 2 });
+    levels.push({ title: "Уровень 4: Космос", targetScore: 25, unlockCost: 50, skyColor: "rgb(20,15,42)",    cardColor: "rgba(45,32,85,0.82)",  velocityX: -5, openingSpace: 130, spawnInterval: 1250, sceneType: 3 });
+    levels.push({ title: "Уровень 5: Вулкан", targetScore: 30, unlockCost: 75, skyColor: "rgb(145,38,32)",   cardColor: "rgba(75,22,20,0.82)",  velocityX: -6, openingSpace: 125, spawnInterval: 1150, sceneType: 4 });
+
+    const biomeNames = ["День", "Закат", "Ночь", "Космос", "Вулкан"];
+    const skyColors = ["rgb(110,193,201)", "rgb(224,122,72)", "rgb(32,42,76)", "rgb(20,15,42)", "rgb(145,38,32)"];
+    const cardColors = ["rgba(45,85,90,0.75)", "rgba(102,52,32,0.78)", "rgba(22,28,52,0.82)", "rgba(45,32,85,0.82)", "rgba(75,22,20,0.82)"];
+
+    let prevCost = 75;
+    for (let lvlNum = 6; lvlNum <= 45; lvlNum++) {
+        const biome = (lvlNum - 1) % 5;
+        const target = 30 + (lvlNum - 5) * 2;
+        let cost = lvlNum < 20 ? prevCost + 50 : (lvlNum === 20 ? 1000 : prevCost + 1000);
+        prevCost = cost;
+
+        const speed = lvlNum < 15 ? -5 : (lvlNum < 30 ? -6 : -7);
+        const gap = Math.max(105, 130 - Math.floor(lvlNum / 3));
+        const interval = Math.max(950, 1250 - lvlNum * 6);
+
+        levels.push({
+            title: `Уровень ${lvlNum}: ${biomeNames[biome]}`,
+            targetScore: target,
+            unlockCost: cost,
+            skyColor: skyColors[biome],
+            cardColor: cardColors[biome],
+            velocityX: speed,
+            openingSpace: gap,
+            spawnInterval: interval,
+            sceneType: biome
+        });
+    }
+}
+initLevels();
+
+const skins = [
+    { name: "Классика", body: "rgb(248,200,48)", belly: "rgb(255,238,145)", wing: "rgb(255,250,210)", price: 0, detail: "CHEEK" },
+    { name: "Красный", body: "rgb(235,64,52)", belly: "rgb(255,155,140)", wing: "rgb(255,190,180)", price: 5, detail: "CREST" },
+    { name: "Синий", body: "rgb(52,152,235)", belly: "rgb(155,210,255)", wing: "rgb(195,235,255)", price: 8, detail: "CHEEK" },
+    { name: "Фиолетовый", body: "rgb(165,85,235)", belly: "rgb(215,175,255)", wing: "rgb(235,200,255)", price: 10, detail: "CHEEK" },
+    { name: "Зомби", body: "rgb(108,168,92)", belly: "rgb(145,195,125)", wing: "rgb(155,205,140)", price: 12, detail: "ZOMBIE" },
+    { name: "Вампир", body: "rgb(75,65,85)", belly: "rgb(130,115,145)", wing: "rgb(180,30,45)", price: 15, detail: "VAMPIRE" },
+    { name: "Ниндзя", body: "rgb(42,44,50)", belly: "rgb(70,74,82)", wing: "rgb(80,85,95)", price: 18, detail: "NINJA" },
+    { name: "Пират", body: "rgb(145,90,50)", belly: "rgb(210,165,120)", wing: "rgb(215,60,60)", price: 20, detail: "PIRATE" },
+    { name: "Киборг", body: "rgb(175,185,195)", belly: "rgb(110,125,140)", wing: "rgb(100,220,255)", price: 22, detail: "CYBORG" },
+    { name: "Призрак", body: "rgb(235,248,255)", belly: "rgb(195,230,250)", wing: "rgb(200,235,250)", price: 24, detail: "HALO_BLUE" },
+    { name: "Демон", body: "rgb(195,30,35)", belly: "rgb(235,95,65)", wing: "rgb(70,20,25)", price: 26, detail: "DEVIL" },
+    { name: "Ангел", body: "rgb(255,252,240)", belly: "rgb(255,240,185)", wing: "rgb(255,235,130)", price: 28, detail: "ANGEL" },
+    { name: "Робот", body: "rgb(120,135,150)", belly: "rgb(85,98,112)", wing: "rgb(255,175,40)", price: 30, detail: "ANTENNA" },
+    { name: "Король", body: "rgb(255,215,0)", belly: "rgb(255,245,160)", wing: "rgb(220,50,70)", price: 35, detail: "CROWN" },
+    { name: "Изумруд", body: "rgb(35,185,115)", belly: "rgb(120,235,180)", wing: "rgb(150,245,195)", price: 38, detail: "GEM" },
+    { name: "Рубин", body: "rgb(210,25,75)", belly: "rgb(250,115,155)", wing: "rgb(255,150,180)", price: 40, detail: "GEM" },
+    { name: "Сапфир", body: "rgb(30,85,205)", belly: "rgb(110,160,245)", wing: "rgb(145,185,255)", price: 42, detail: "GEM" },
+    { name: "Аметист", body: "rgb(135,55,195)", belly: "rgb(195,135,240)", wing: "rgb(215,165,250)", price: 44, detail: "GEM" },
+    { name: "Топаз", body: "rgb(245,145,35)", belly: "rgb(255,195,115)", wing: "rgb(255,215,150)", price: 46, detail: "GEM" },
+    { name: "Обсидиан", body: "rgb(30,28,38)", belly: "rgb(65,55,85)", wing: "rgb(135,65,215)", price: 48, detail: "VISOR" },
+    { name: "Снежок", body: "rgb(245,250,255)", belly: "rgb(210,230,250)", wing: "rgb(180,215,245)", price: 50, detail: "SANTA" },
+    { name: "Лава", body: "rgb(235,75,20)", belly: "rgb(255,185,45)", wing: "rgb(255,205,40)", price: 52, detail: "DEVIL" },
+    { name: "Лёд", body: "rgb(130,225,245)", belly: "rgb(205,248,255)", wing: "rgb(225,250,255)", price: 54, detail: "GEM" },
+    { name: "Токсик", body: "rgb(165,245,45)", belly: "rgb(215,255,135)", wing: "rgb(85,155,35)", price: 56, detail: "ZOMBIE" },
+    { name: "Мята", body: "rgb(105,235,185)", belly: "rgb(185,250,225)", wing: "rgb(215,255,240)", price: 58, detail: "LEAF" },
+    { name: "Коралл", body: "rgb(255,115,105)", belly: "rgb(255,180,170)", wing: "rgb(255,205,195)", price: 60, detail: "CHEEK" },
+    { name: "Шоколад", body: "rgb(115,68,42)", belly: "rgb(175,125,90)", wing: "rgb(195,145,105)", price: 62, detail: "CHEEK" },
+    { name: "Карамель", body: "rgb(225,160,85)", belly: "rgb(250,210,155)", wing: "rgb(255,230,185)", price: 64, detail: "CHEEK" },
+    { name: "Клубника", body: "rgb(245,55,95)", belly: "rgb(255,145,170)", wing: "rgb(115,205,75)", price: 66, detail: "LEAF" },
+    { name: "Лимон", body: "rgb(250,240,65)", belly: "rgb(255,252,165)", wing: "rgb(255,255,205)", price: 68, detail: "LEAF" },
+    { name: "Черника", body: "rgb(65,85,175)", belly: "rgb(135,155,225)", wing: "rgb(165,185,245)", price: 70, detail: "LEAF" },
+    { name: "Арбуз", body: "rgb(235,70,85)", belly: "rgb(115,195,85)", wing: "rgb(65,165,65)", price: 72, detail: "WATERMELON" },
+    { name: "Космос", body: "rgb(45,35,105)", belly: "rgb(95,80,175)", wing: "rgb(255,215,85)", price: 75, detail: "VISOR" },
+    { name: "Неон", body: "rgb(255,45,215)", belly: "rgb(255,145,235)", wing: "rgb(55,245,235)", price: 78, detail: "VISOR" },
+    { name: "Самурай", body: "rgb(185,40,45)", belly: "rgb(225,110,115)", wing: "rgb(45,45,50)", price: 80, detail: "NINJA" },
+    { name: "Дракон", body: "rgb(45,135,65)", belly: "rgb(215,165,55)", wing: "rgb(235,115,35)", price: 85, detail: "DEVIL" },
+    { name: "Феникс", body: "rgb(255,125,25)", belly: "rgb(255,205,85)", wing: "rgb(255,230,65)", price: 90, detail: "CREST" },
+    { name: "Император", body: "rgb(115,35,155)", belly: "rgb(185,105,220)", wing: "rgb(255,215,0)", price: 100, detail: "CROWN" },
+    { name: "Оборотень", body: "rgb(105,85,75)", belly: "rgb(155,135,120)", wing: "rgb(65,50,45)", price: 110, detail: "WOLF" },
+    { name: "Мумия", body: "rgb(225,215,185)", belly: "rgb(195,185,155)", wing: "rgb(185,175,145)", price: 120, detail: "MUMMY" },
+    { name: "Скелет", body: "rgb(240,240,235)", belly: "rgb(210,210,205)", wing: "rgb(195,195,190)", price: 130, detail: "ZOMBIE" },
+    { name: "Ведьмак", body: "rgb(65,70,80)", belly: "rgb(115,120,130)", wing: "rgb(210,215,225)", price: 140, detail: "VAMPIRE" },
+{ name: "Викинг", body: "rgb(175,115,65)", belly: "rgb(215,165,115)", wing: "rgb(225,185,115)", price: 150, detail: "HORNS" },
+{ name: "Рыцарь", body: "rgb(165,175,185)", belly: "rgb(120,130,140)", wing: "rgb(215,55,55)", price: 160, detail: "KNIGHT" },
+{ name: "Паладин", body: "rgb(245,235,195)", belly: "rgb(255,248,225)", wing: "rgb(255,215,65)", price: 175, detail: "ANGEL" },
+{ name: "Некромант", body: "rgb(45,30,60)", belly: "rgb(85,60,110)", wing: "rgb(95,235,115)", price: 190, detail: "DEVIL" },
+{ name: "Алхимик", body: "rgb(75,145,125)", belly: "rgb(135,205,185)", wing: "rgb(195,245,115)", price: 205, detail: "VISOR" },
+{ name: "Инженер", body: "rgb(215,135,45)", belly: "rgb(245,185,105)", wing: "rgb(95,115,135)", price: 220, detail: "ANTENNA" },
+{ name: "Космонавт", body: "rgb(245,248,255)", belly: "rgb(210,220,235)", wing: "rgb(255,145,40)", price: 240, detail: "ASTRONAUT" },
+{ name: "Пришелец", body: "rgb(85,215,95)", belly: "rgb(155,245,165)", wing: "rgb(165,255,145)", price: 260, detail: "ANTENNA" },
+{ name: "Галактика", body: "rgb(55,25,115)", belly: "rgb(115,65,185)", wing: "rgb(235,95,215)", price: 280, detail: "HALO_BLUE" },
+{ name: "Солнце", body: "rgb(255,195,25)", belly: "rgb(255,235,115)", wing: "rgb(255,245,110)", price: 300, detail: "CROWN" },
+{ name: "Луна", body: "rgb(205,215,235)", belly: "rgb(235,240,250)", wing: "rgb(245,250,255)", price: 320, detail: "HALO_BLUE" },
+{ name: "Молния", body: "rgb(255,235,45)", belly: "rgb(255,250,165)", wing: "rgb(85,185,255)", price: 340, detail: "CREST" },
+{ name: "Шторм", body: "rgb(65,85,115)", belly: "rgb(115,135,165)", wing: "rgb(145,185,215)", price: 360, detail: "CREST" },
+{ name: "Океан", body: "rgb(25,125,175)", belly: "rgb(95,195,235)", wing: "rgb(115,225,245)", price: 380, detail: "CROWN" },
+{ name: "Магма", body: "rgb(185,45,20)", belly: "rgb(245,125,35)", wing: "rgb(255,165,30)", price: 400, detail: "DEVIL" },
+{ name: "Алмаз", body: "rgb(155,245,255)", belly: "rgb(215,252,255)", wing: "rgb(225,255,255)", price: 430, detail: "GEM" },
+{ name: "Платина", body: "rgb(215,225,235)", belly: "rgb(240,245,250)", wing: "rgb(245,250,255)", price: 460, detail: "GEM" },
+{ name: "Титан", body: "rgb(95,105,125)", belly: "rgb(145,155,175)", wing: "rgb(165,185,215)", price: 500, detail: "CYBORG" },
+{ name: "Голем", body: "rgb(125,115,105)", belly: "rgb(165,155,145)", wing: "rgb(165,155,140)", price: 540, detail: "ZOMBIE" },
+{ name: "Панда", body: "rgb(245,245,245)", belly: "rgb(225,225,225)", wing: "rgb(35,35,40)", price: 580, detail: "WOLF" },
+{ name: "Тигр", body: "rgb(245,145,35)", belly: "rgb(255,215,155)", wing: "rgb(45,35,30)", price: 620, detail: "STRIPES" },
+{ name: "Пантера", body: "rgb(32,32,38)", belly: "rgb(65,65,78)", wing: "rgb(75,65,95)", price: 660, detail: "WOLF" },
+{ name: "Попугай", body: "rgb(45,195,85)", belly: "rgb(250,215,45)", wing: "rgb(245,65,65)", price: 700, detail: "CREST" },
+{ name: "Фламинго", body: "rgb(255,135,175)", belly: "rgb(255,195,215)", wing: "rgb(255,185,210)", price: 750, detail: "CREST" },
+{ name: "Пингвин", body: "rgb(40,48,65)", belly: "rgb(245,248,255)", wing: "rgb(240,245,255)", price: 800, detail: "SANTA" },
+{ name: "Пчела", body: "rgb(250,205,35)", belly: "rgb(255,235,125)", wing: "rgb(45,40,35)", price: 850, detail: "STRIPES" },
+{ name: "Божья коровка", body: "rgb(225,35,45)", belly: "rgb(250,115,125)", wing: "rgb(35,35,40)", price: 900, detail: "DOTS" },
+{ name: "Хамелеон", body: "rgb(85,215,145)", belly: "rgb(165,245,195)", wing: "rgb(235,125,215)", price: 950, detail: "LEAF" },
+{ name: "Кибер-Ниндзя", body: "rgb(35,38,48)", belly: "rgb(65,75,95)", wing: "rgb(0,240,255)", price: 1000, detail: "NINJA" },
+{ name: "Дракула", body: "rgb(55,35,55)", belly: "rgb(115,75,115)", wing: "rgb(210,25,45)", price: 1100, detail: "VAMPIRE" },
+{ name: "Зомби-Босс", body: "rgb(75,135,65)", belly: "rgb(115,175,100)", wing: "rgb(145,55,75)", price: 1200, detail: "ZOMBIE" },
+{ name: "Посейдон", body: "rgb(35,145,185)", belly: "rgb(105,205,235)", wing: "rgb(135,235,245)", price: 1350, detail: "CROWN" },
+{ name: "Аид", body: "rgb(45,35,50)", belly: "rgb(85,65,95)", wing: "rgb(65,195,255)", price: 1500, detail: "DEVIL" },
+{ name: "Зевс", body: "rgb(245,245,255)", belly: "rgb(255,245,185)", wing: "rgb(255,215,45)", price: 1700, detail: "CROWN" },
+{ name: "Хронос", body: "rgb(185,155,85)", belly: "rgb(230,205,145)", wing: "rgb(115,225,235)", price: 2000, detail: "HALO_BLUE" },
+{ name: "Абсолют", body: "rgb(255,255,255)", belly: "rgb(255,245,195)", wing: "rgb(255,215,0)", price: 2500, detail: "CROWN" }
+];
+let arcadeHighScore = Number(localStorage.getItem("fb_highScore")) || 0;
+let totalCoins = localStorage.getItem("fb_coins") !== null ? Number(localStorage.getItem("fb_coins")) : 9;
+let currentSkin = Number(localStorage.getItem("fb_currentSkin")) || 0;
+let previewSkin = currentSkin;
+let unlockedSkins = JSON.parse(localStorage.getItem("fb_unlockedSkins")) || skins.map((, i) => i === 0);
+let unlockedLevels = JSON.parse(localStorage.getItem("fb_unlockedLevels")) || levels.map((, i) => i === 0);
+let completedLevels = JSON.parse(localStorage.getItem("fb_completedLevels")) || levels.map(() => false);
+function saveProgress() {
+localStorage.setItem("fb_highScore", arcadeHighScore);
+localStorage.setItem("fb_coins", totalCoins);
+localStorage.setItem("fb_currentSkin", currentSkin);
+localStorage.setItem("fb_unlockedSkins", JSON.stringify(unlockedSkins));
+localStorage.setItem("fb_unlockedLevels", JSON.stringify(unlockedLevels));
+localStorage.setItem("fb_completedLevels", JSON.stringify(completedLevels));
+}
+const birdX = 65;
+let birdY = 345;
+const birdWidth = 36;
+const birdHeight = 26;
+let velocityY = 0;
+const gravity = 0.65;
+let wingAngle = 0;
+let birdAngle = 0;
+let hoverTick = 0;
+let groundOffset = 0;
+let cityOffset = 0;
+let cloudOffset = 0;
+let velocityX = -4;
+let openingSpace = 155;
+let spawnInterval = 1500;
+let lastSpawnTime = 0;
+let score = 0;
+const homeWorldBtn = { x: 18, y: 42, w: 54, h: 52 };
+const lvlPrevBtn = { x: 36, y: 222, w: 34, h: 46 };
+const lvlCenterBtn = { x: 74, y: 222, w: 212, h: 46 };
+const lvlNextBtn = { x: 290, y: 222, w: 34, h: 46 };
+const openShopBtn = { x: 48, y: 282, w: 264, h: 46 };
+const shopPrevBtn = { x: 65, y: 290, w: 44, h: 44 };
+const shopNextBtn = { x: 251, y: 290, w: 44, h: 44 };
+const shopActionBtn = { x: 85, y: 365, w: 190, h: 44 };
+const shopBackBtn = { x: 102, y: 425, w: 156, h: 40 };
+let pipes = [];
+let coins = [];
+let effects = [];
+let particles = [];
+function syncDifficultyWithWorld() {
+if (worldMode === "ARCADE") {
+velocityX = -4;
+openingSpace = 155;
+spawnInterval = 1500;
+} else {
+const lvl = levels[selectedLevel];
+velocityX = lvl.velocityX;
+openingSpace = lvl.openingSpace;
+spawnInterval = lvl.spawnInterval;
+}
+}
+syncDifficultyWithWorld();
+function getCurrentBiome() {
+if (worldMode === "ARCADE") {
+return Math.floor(score / 10) % 5;
+}
+return levels[selectedLevel].sceneType;
+}
+function placePipes() {
+const randomPipeY = Math.floor(0 - 512 / 4 - Math.random() * (512 / 2));
+const topPipe = { x: boardWidth, y: randomPipeY, width: 64, height: 512, passed: false, isTop: true };
+const bottomPipe = { x: boardWidth, y: randomPipeY + 512 + openingSpace, width: 64, height: 512, passed: false, isTop: false };
+pipes.push(topPipe, bottomPipe);
+if (worldMode === "ARCADE" || Math.random() < 0.85) {
+coins.push({
+x: topPipe.x + topPipe.width / 2 - 10,
+y: topPipe.y + 512 + openingSpace / 2 - 10,
+size: 20,
+collected: false
+});
+}
+}
+function spawnJumpParticles() {
+for (let i = 0; i < 4; i++) {
+particles.push({
+x: birdX - 4 + Math.random() * 8,
+y: birdY + birdHeight / 2 + Math.random() * 10 - 5,
+size: 6 + Math.random() * 4,
+life: 18
+});
+}
+}
+function startOrJump() {
+if (screenState === "MENU") {
+if (worldMode === "LEVELS" && !unlockedLevels[selectedLevel]) return;
+syncDifficultyWithWorld();
+birdY = boardHeight / 2 - 40;
+pipes = [];
+coins = [];
+effects = [];
+particles = [];
+score = 0;
+screenState = "PLAYING";
+velocityY = -8.5;
+lastSpawnTime = performance.now();
+spawnJumpParticles();
+} else if (screenState === "PLAYING") {
+velocityY = -8.5;
+spawnJumpParticles();
+} else if (screenState === "GAMEOVER" || screenState === "LEVEL_COMPLETE") {
+birdY = 345;
+velocityY = 0;
+wingAngle = 0;
+birdAngle = 0;
+pipes = [];
+coins = [];
+effects = [];
+particles = [];
+score = 0;
+screenState = "MENU";
+}
+}
+function handleShopAction() {
+const s = skins[previewSkin];
+if (unlockedSkins[previewSkin]) {
+currentSkin = previewSkin;
+saveProgress();
+} else if (totalCoins >= s.price) {
+totalCoins -= s.price;
+unlockedSkins[previewSkin] = true;
+currentSkin = previewSkin;
+saveProgress();
+}
+}
+function inRect(px, py, r) {
+return px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
+}
+function handleTap(px, py) {
+if (screenState === "MENU") {
+if (inRect(px, py, homeWorldBtn)) {
+worldMode = worldMode === "ARCADE" ? "LEVELS" : "ARCADE";
+syncDifficultyWithWorld();
+return;
+}
+if (inRect(px, py, openShopBtn)) {
+previewSkin = currentSkin;
+screenState = "SHOP";
+return;
+}
+if (worldMode === "LEVELS") {
+if (inRect(px, py, lvlPrevBtn)) {
+selectedLevel = (selectedLevel - 1 + levels.length) % levels.length;
+syncDifficultyWithWorld();
+return;
+}
+if (inRect(px, py, lvlNextBtn)) {
+selectedLevel = (selectedLevel + 1) % levels.length;
+syncDifficultyWithWorld();
+return;
+}
+if (inRect(px, py, lvlCenterBtn)) {
+const lvl = levels[selectedLevel];
+if (!unlockedLevels[selectedLevel] && totalCoins >= lvl.unlockCost) {
+totalCoins -= lvl.unlockCost;
+unlockedLevels[selectedLevel] = true;
+saveProgress();
+} else if (unlockedLevels[selectedLevel]) {
+startOrJump();
+}
+return;
+}
+}
+startOrJump();
+} else if (screenState === "SHOP") {
+if (inRect(px, py, shopPrevBtn)) {
+previewSkin = (previewSkin - 1 + skins.length) % skins.length;
+} else if (inRect(px, py, shopNextBtn)) {
+previewSkin = (previewSkin + 1) % skins.length;
+} else if (inRect(px, py, shopActionBtn)) {
+handleShopAction();
+} else if (inRect(px, py, shopBackBtn)) {
+screenState = "MENU";
+}
+} else {
+startOrJump();
+}
+}
+canvas.addEventListener("pointerdown", (e) => {
+e.preventDefault();
+const rect = canvas.getBoundingClientRect();
+const scaleX = boardWidth / rect.width;
+const scaleY = boardHeight / rect.height;
+const px = (e.clientX - rect.left) * scaleX;
+const py = (e.clientY - rect.top) * scaleY;
+handleTap(px, py);
+});
+window.addEventListener("keydown", (e) => {
+if (e.code === "Space" || e.code === "ArrowUp") {
+e.preventDefault();
+startOrJump();
+} else if (e.code === "Escape" && screenState === "SHOP") {
+screenState = "MENU";
+} else if (screenState === "SHOP") {
+if (e.code === "ArrowLeft") previewSkin = (previewSkin - 1 + skins.length) % skins.length;
+if (e.code === "ArrowRight") previewSkin = (previewSkin + 1) % skins.length;
+if (e.code === "Enter") handleShopAction();
+} else if (screenState === "MENU" && worldMode === "LEVELS") {
+if (e.code === "ArrowLeft") {
+selectedLevel = (selectedLevel - 1 + levels.length) % levels.length;
+syncDifficultyWithWorld();
+}
+if (e.code === "ArrowRight") {
+selectedLevel = (selectedLevel + 1) % levels.length;
+syncDifficultyWithWorld();
+}
+}
+});
+function fillPolygon(pts, color) {
+ctx.fillStyle = color;
+ctx.beginPath();
+ctx.moveTo(pts[0][0], pts[0][1]);
+for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+ctx.closePath();
+ctx.fill();
+}
+function strokePolygon(pts, color, width = 1.5) {
+ctx.strokeStyle = color;
+ctx.lineWidth = width;
+ctx.beginPath();
+ctx.moveTo(pts[0][0], pts[0][1]);
+for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+ctx.closePath();
+ctx.stroke();
+}
+function fillOval(x, y, w, h, color) {
+ctx.fillStyle = color;
+ctx.beginPath();
+ctx.ellipse(x + w / 2, y + h / 2, Math.abs(w / 2), Math.abs(h / 2), 0, 0, Math.PI * 2);
+ctx.fill();
+}
+function strokeOval(x, y, w, h, color, width = 1.5) {
+ctx.strokeStyle = color;
+ctx.lineWidth = width;
+ctx.beginPath();
+ctx.ellipse(x + w / 2, y + h / 2, Math.abs(w / 2), Math.abs(h / 2), 0, 0, Math.PI * 2);
+ctx.stroke();
+}
+function roundRect(x, y, w, h, r, fill, stroke, strokeWidth = 1.5) {
+ctx.beginPath();
+ctx.roundRect(x, y, w, h, r);
+if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = strokeWidth; ctx.stroke(); }
+}
+function drawShadowText(text, x, y, color = "#FFFFFF") {
+ctx.fillStyle = "rgba(20, 35, 40, 0.75)";
+ctx.fillText(text, x + 2, y + 2);
+ctx.fillStyle = color;
+ctx.fillText(text, x, y);
+}
+function drawStars(count) {
+for (let i = 0; i < count; i++) {
+const sx = (i * 73 + 19) % boardWidth;
+const sy = (i * 47 + 45) % (boardHeight - 130);
+const alpha = Math.sin(hoverTick * 0.6 + i) > 0 ? 0.9 : 0.43;
+const size = i % 3 === 0 ? 3 : 2;
+fillOval(sx, sy, size, size, rgba(255,255,230,${alpha}));
+}
+}
+function drawShootingStar() {
+const cycle = Math.floor(hoverTick * 15) % 450;
+if (cycle < 90) {
+const sx = 320 - cycle * 3;
+const sy = 55 + cycle;
+ctx.strokeStyle = "rgba(255,255,235,0.78)";
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.moveTo(sx, sy);
+ctx.lineTo(sx + 18, sy - 6);
+ctx.stroke();
+fillOval(sx - 2, sy - 2, 4, 4, "rgba(255,255,235,0.85)");
+}
+}
+function drawFluffyClouds(col) {
+const base =;
+for (let i = 0; i < base.length; i++) {
+const cx = ((base[i] + cloudOffset) % (boardWidth + 140)) - 100;
+const cy = i % 2 === 0 ? 105 : 155;
+fillOval(cx, cy, 95, 34, col);
+fillOval(cx + 22, cy - 12, 60, 36, col);
+fillOval(cx + 48, cy - 4, 55, 32, col);
+}
+}
+function drawDistantBirds(col) {
+ctx.strokeStyle = col;
+ctx.lineWidth = 1.6;
+const flap = Math.sin(hoverTick * 2.5) * 3;
+for (let i = 0; i < 3; i++) {
+const bx = ((90 + i * 35 + cloudOffset) % (boardWidth + 60)) - 30;
+const by = 95 + (i % 2) * 16;
+ctx.beginPath();
+ctx.moveTo(bx - 5, by - flap);
+ctx.lineTo(bx, by);
+ctx.lineTo(bx + 5, by - flap);
+ctx.stroke();
+}
+}
+function drawCitySilhouette(horizonY, buildingCol, windowCol) {
+const heights =;
+const w = 44;
+for (let i = -1; i < 10; i++) {
+const bx = i * w + cityOffset;
+const bh = heights[Math.abs(i) % heights.length];
+const by = horizonY - bh;
+ctx.fillStyle = buildingCol;
+ctx.fillRect(bx, by, w - 3, bh);
+if (bh > 80) {
+ctx.strokeStyle = buildingCol;
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.moveTo(bx + w / 2, by);
+ctx.lineTo(bx + w / 2, by - 12);
+ctx.stroke();
+}
+ctx.fillStyle = windowCol;
+for (let wy = by + 8; wy < horizonY - 12; wy += 14) {
+ctx.fillRect(bx + 8, wy, 6, 8);
+ctx.fillRect(bx + 22, wy, 6, 8);
+}
+}
+}
+function drawBushes(horizonY, darkGreen, lightGreen) {
+for (let i = -1; i < 8; i++) {
+const bx = i * 56 + groundOffset / 2;
+fillOval(bx, horizonY - 18, 48, 30, darkGreen);
+fillOval(bx + 12, horizonY - 24, 42, 32, lightGreen);
+}
+}
+function drawDetailedScenery(skyCol) {
+const horizonY = boardHeight - 85;
+const sceneType = getCurrentBiome();
+if (sceneType === 0) {
+drawFluffyClouds("rgba(255,255,255,0.45)");
+drawDistantBirds("rgba(60,120,130,0.55)");
+drawCitySilhouette(horizonY, "rgb(92,172,182)", "rgb(135,215,222)");
+drawBushes(horizonY, "rgb(88,168,52)", "rgb(112,192,68)");
+} else if (sceneType === 1) {
+fillOval(205, horizonY - 125, 120, 120, "rgba(255,215,110,0.5)");
+fillOval(225, horizonY - 105, 80, 80, "rgba(255,245,185,0.82)");
+drawFluffyClouds("rgba(255,210,175,0.4)");
+drawDistantBirds("rgba(120,55,35,0.62)");
+drawCitySilhouette(horizonY, "rgb(165,85,58)", "rgb(215,135,85)");
+drawBushes(horizonY, "rgb(95,135,45)", "rgb(115,155,55)");
+} else if (sceneType === 2) {
+drawStars(26);
+drawShootingStar();
+fillOval(265, 70, 42, 42, "rgb(255,250,200)");
+fillOval(255, 64, 38, 38, skyCol);
+drawCitySilhouette(horizonY, "rgb(20,26,48)", "rgb(255,225,110)");
+} else if (sceneType === 3) {
+drawStars(40);
+drawShootingStar();
+fillOval(235, 110, 52, 52, "rgb(145,115,215)");
+strokeOval(220, 128, 82, 16, "rgba(210,190,255,0.66)", 3);
+fillOval(55, 130, 26, 26, "rgb(180,195,220)");
+fillOval(61, 136, 6, 6, "rgb(140,155,180)");
+fillOval(70, 144, 4, 4, "rgb(140,155,180)");
+} else {
+const smokeY = Math.floor(hoverTick * 12) % 60;
+fillOval(238, horizonY - 155 - smokeY, 26, 20, "rgba(65,55,55,0.47)");
+fillOval(230, horizonY - 175 - smokeY, 36, 24, "rgba(65,55,55,0.47)");
+fillPolygon([[160, horizonY], [250, horizonY - 135], [340, horizonY]], "rgb(95,26,24)");
+fillPolygon([[20, horizonY], [110, horizonY - 95], [210, horizonY]], "rgb(95,26,24)");
+fillPolygon([[236, horizonY - 114], [250, horizonY - 135], [264, horizonY - 114], [256, horizonY - 102], [250, horizonY - 115], [244, horizonY - 100]], "rgb(255,140,30)");
+for (let i = 0; i < 14; i++) {
+const sx = (i * 37 + Math.floor(hoverTick * 8)) % boardWidth;
+const sy = horizonY - 20 - ((i * 53 + Math.floor(hoverTick * 18)) % 240);
+fillOval(sx, sy, 4, 4, "rgba(255,200,70,0.75)");
+}
+}
+}
+function drawDetailedGround() {
+const groundY = boardHeight - 85;
+const grassH = 20;
+ctx.fillStyle = "rgb(222,216,149)";
+ctx.fillRect(0, groundY + grassH, boardWidth, boardHeight - (groundY + grassH));
+for (let x = -24 + groundOffset; x < boardWidth + 24; x += 48) {
+fillOval(x + 6, groundY + 32, 10, 6, "rgb(196,188,120)");
+fillOval(x + 28, groundY + 52, 7, 5, "rgb(196,188,120)");
+ctx.fillStyle = "rgb(196,188,120)";
+ctx.fillRect(x + 14, groundY + 68, 14, 3);
+}
+ctx.fillStyle = "rgb(115,191,46)";
+ctx.fillRect(0, groundY, boardWidth, grassH);
+for (let x = -30 + groundOffset; x < boardWidth + 30; x += 24) {
+fillPolygon([[x, groundY], [x + 12, groundY], [x + 4, groundY + grassH], [x - 8, groundY + grassH]], "rgb(88,155,32)");
+}
+for (let x = -24 + groundOffset; x < boardWidth + 24; x += 48) {
+fillOval(x + 10, groundY - 4, 4, 4, "rgb(255,235,65)");
+fillOval(x + 34, groundY - 4, 4, 4, "rgb(245,85,85)");
+}
+ctx.strokeStyle = "rgb(65,85,45)";
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.moveTo(0, groundY); ctx.lineTo(boardWidth, groundY);
+ctx.moveTo(0, groundY + grassH); ctx.lineTo(boardWidth, groundY + grassH);
+ctx.stroke();
+}
+function drawThemedPipe(p, biomeType) {
+let mainCol = "rgb(115,191,46)", highCol = "rgb(156,230,89)", shadowCol = "rgb(85,140,34)", outline = "rgb(40,50,30)";
+if (biomeType === 1) { mainCol = "rgb(215,145,45)"; highCol = "rgb(250,195,95)"; shadowCol = "rgb(165,100,25)"; outline = "rgb(75,45,15)"; }
+else if (biomeType === 2) { mainCol = "rgb(65,95,145)"; highCol = "rgb(115,165,225)"; shadowCol = "rgb(40,60,95)"; outline = "rgb(20,30,50)"; }
+else if (biomeType === 3) { mainCol = "rgb(115,65,185)"; highCol = "rgb(175,125,245)"; shadowCol = "rgb(75,35,125)"; outline = "rgb(35,15,65)"; }
+else if (biomeType === 4) { mainCol = "rgb(65,45,48)"; highCol = "rgb(235,95,35)"; shadowCol = "rgb(38,25,28)"; outline = "rgb(25,12,12)"; }
+const capH = 28, over = 4;
+ctx.fillStyle = mainCol; ctx.fillRect(p.x, p.y, p.width, p.height);
+ctx.fillStyle = highCol; ctx.fillRect(p.x + 6, p.y, 8, p.height); ctx.fillRect(p.x + 17, p.y, 3, p.height);
+ctx.fillStyle = shadowCol; ctx.fillRect(p.x + p.width - 12, p.y, 12, p.height);
+ctx.strokeStyle = outline; ctx.lineWidth = 2; ctx.strokeRect(p.x, p.y, p.width, p.height);
+const capX = p.x - over, capW = p.width + over * 2;
+const capY = p.isTop ? p.y + p.height - capH : p.y;
+ctx.fillStyle = mainCol; ctx.fillRect(capX, capY, capW, capH);
+ctx.fillStyle = highCol; ctx.fillRect(capX + 6, capY, 8, capH); ctx.fillRect(capX + 17, capY, 3, capH);
+ctx.fillStyle = shadowCol; ctx.fillRect(capX + capW - 12, capY, 12, capH);
+ctx.strokeRect(capX, capY, capW, capH);
+fillOval(capX + 4, capY + 4, 3, 3, outline);
+fillOval(capX + capW - 7, capY + 4, 3, 3, outline);
+fillOval(capX + 4, capY + capH - 7, 3, 3, outline);
+fillOval(capX + capW - 7, capY + capH - 7, 3, 3, outline);
+}
+function drawSkinDetails(x, y, w, h, detail) {
+if (detail === "CHEEK") {
+fillOval(x + w * 0.56, y + h * 0.55, 6, 4, "rgba(255,115,125,0.63)");
+} else if (detail === "ZOMBIE") {
+fillOval(x + 6, y + 6, 6, 5, "rgba(75,125,65,0.63)");
+ctx.strokeStyle = "rgb(110,30,45)"; ctx.lineWidth = 1.8;
+ctx.beginPath();
+ctx.moveTo(x + w / 3, y + 3); ctx.lineTo(x + w / 2 + 2, y + 8);
+ctx.moveTo(x + w / 3 + 3, y + 2); ctx.lineTo(x + w / 3 + 1, y + 6);
+ctx.stroke();
+} else if (detail === "VAMPIRE") {
+fillPolygon([[x + 2, y + 6], [x - 3, y - 4], [x + 8, y + 4]], "rgb(145,20,35)");
+fillPolygon([[x + w - 3, y + h / 2 + 2], [x + w, y + h / 2 + 8], [x + w + 1, y + h / 2 + 2]], "#FFF");
+fillOval(x + w * 0.68, y + h * 0.22, 4, 4, "rgb(235,20,45)");
+} else if (detail === "CROWN") {
+const pts = [[x + 9, y + 2], [x + 9, y - 8], [x + 14, y - 3], [x + 19, y - 9], [x + 24, y - 3], [x + 29, y - 8], [x + 29, y + 2]];
+fillPolygon(pts, "rgb(255,215,0)");
+strokePolygon(pts, "rgb(80,55,20)", 1.3);
+fillOval(x + 17, y - 3, 4, 4, "rgb(235,30,60)");
+} else if (detail === "NINJA") {
+ctx.fillStyle = "rgb(220,35,45)";
+ctx.fillRect(x + 3, y + 4, w - 6, 4);
+fillPolygon([[x + 3, y + 5], [x - 7, y + 1], [x - 5, y + 8]], "rgb(220,35,45)");
+} else if (detail === "PIRATE") {
+fillOval(x + w * 0.54, y + h * 0.12, w * 0.28, h * 0.38, "rgb(30,30,35)");
+ctx.strokeStyle = "rgb(30,30,35)"; ctx.lineWidth = 1.8;
+ctx.beginPath(); ctx.moveTo(x + 4, y + 4); ctx.lineTo(x + w - 4, y + 9); ctx.stroke();
+strokeOval(x + 8, y + h - 7, 5, 5, "rgb(255,215,0)", 1.5);
+} else if (detail === "KNIGHT") {
+fillOval(x + 8, y - 6, 16, 7, "rgb(215,45,55)");
+ctx.fillStyle = "rgb(90,100,110)";
+ctx.fillRect(x + w * 0.52, y + 4, w * 0.35, 3);
+} else if (detail === "ASTRONAUT") {
+fillOval(x - 3, y - 4, w + 8, h + 8, "rgba(185,235,255,0.35)");
+strokeOval(x - 3, y - 4, w + 8, h + 8, "rgba(255,255,255,0.7)", 1.5);
+} else if (detail === "CYBORG" || detail === "VISOR") {
+roundRect(x + w * 0.52, y + h * 0.16, w * 0.38, h * 0.28, 4, "rgb(0,240,255)");
+ctx.fillStyle = "#FFF"; ctx.fillRect(x + w * 0.56, y + h * 0.20, 6, 2);
+} else if (detail === "DEVIL" || detail === "HORNS") {
+fillPolygon([[x + 14, y + 2], [x + 12, y - 7], [x + 19, y + 1]], "rgb(120,15,20)");
+fillPolygon([[x + 21, y + 1], [x + 23, y - 7], [x + 26, y + 2]], "rgb(120,15,20)");
+} else if (detail === "ANGEL") {
+strokeOval(x + 8, y - 7, 20, 5, "rgb(255,225,50)", 2);
+} else if (detail === "HALO_BLUE") {
+strokeOval(x + 8, y - 7, 20, 5, "rgb(140,235,255)", 2);
+} else if (detail === "SANTA") {
+fillPolygon([[x + 8, y + 2], [x + 18, y - 9], [x + 26, y + 2]], "rgb(220,35,45)");
+ctx.fillStyle = "#FFF"; ctx.fillRect(x + 8, y, 18, 3);
+fillOval(x + 6, y - 10, 5, 5, "#FFF");
+} else if (detail === "LEAF") {
+fillOval(x + w / 2 - 4, y - 6, 11, 6, "rgb(75,185,55)");
+} else if (detail === "CREST") {
+fillPolygon([[x + 11, y + 2], [x + 14, y - 7], [x + 18, y], [x + 22, y - 6], [x + 25, y + 2]], "rgb(255,195,40)");
+} else if (detail === "ANTENNA") {
+ctx.strokeStyle = "rgb(80,90,100)"; ctx.lineWidth = 2;
+ctx.beginPath(); ctx.moveTo(x + w / 2, y); ctx.lineTo(x + w / 2, y - 8); ctx.stroke();
+fillOval(x + w / 2 - 3, y - 11, 6, 6, "red");
+} else if (detail === "GEM") {
+fillPolygon([[x + 11, y + 6], [x + 17, y + 4], [x + 14, y + 11]], "rgba(255,255,255,0.63)");
+} else if (detail === "WOLF") {
+fillPolygon([[x + 10, y + 3], [x + 13, y - 6], [x + 17, y + 2]], "rgb(75,60,50)");
+fillPolygon([[x + 18, y + 2], [x + 21, y - 6], [x + 24, y + 3]], "rgb(75,60,50)");
+}
+}
+function drawBird(x, y, w, h, skinIdx, scale = 1) {
+const s = skins[skinIdx];
+ctx.save();
+ctx.translate(x + w / 2, y + h / 2);
+if (scale === 1) ctx.rotate(birdAngle);
+ctx.scale(scale, scale);
+ctx.translate(-(x + w / 2), -(y + h / 2));
+fillPolygon([[x + 2, y + 9], [x - 4, y + 6], [x - 3, y + 15], [x + 3, y + 14]], s.wing);
+strokePolygon([[x + 2, y + 9], [x - 4, y + 6], [x - 3, y + 15], [x + 3, y + 14]], "rgb(45,35,25)", 1.5);
+fillOval(x, y, w, h, s.body);
+fillOval(x + 4, y + h / 2, w - 8, h / 2 - 2, s.belly);
+fillOval(x + 6, y + 2, w - 14, h / 3, "rgba(255,255,255,0.27)");
+strokeOval(x, y, w, h, "rgb(45,35,25)", 1.5);
+const beak = [[x + w - 3, y + 13], [x + w + 5, y + 16], [x + w - 3, y + 19]];
+fillPolygon(beak, "rgb(232,97,1)");
+strokePolygon(beak, "rgb(45,35,25)", 1.5);
+fillOval(x + 20, y + 3, 10, 10, "#FFF");
+strokeOval(x + 20, y + 3, 10, 10, "rgb(45,35,25)", 1.5);
+fillOval(x + 25, y + 5, 4, 5, "#000");
+fillOval(x + 26, y + 6, 1, 2, "#FFF");
+drawSkinDetails(x, y, w, h, s.detail);
+ctx.save();
+ctx.translate(x + 17, y + 14);
+ctx.rotate(wingAngle);
+fillOval(-16, -5, 17, 10, s.wing);
+strokeOval(-16, -5, 17, 10, "rgb(45,35,25)", 1.5);
+ctx.restore();
+ctx.restore();
+}
+function drawCoin(x, y, size, animated) {
+const pulse = animated ? Math.abs(Math.cos(hoverTick * 0.8)) : 1.0;
+const cw = Math.max(8, size * (0.45 + 0.55 * pulse));
+const ox = (size - cw) / 2;
+fillOval(x + ox, y, cw, size, "rgb(255,215,0)");
+strokeOval(x + ox, y, cw, size, "rgb(145,105,10)", 1.8);
+if (cw > 12) strokeOval(x + ox + 3, y + 3, cw - 6, size - 6, "rgb(255,245,160)", 1.5);
+}
+function drawRoundedButton(r, text, bg, fg, fontSize, border) {
+roundRect(r.x, r.y, r.w, r.h, 12, bg, border ? "rgba(255,255,255,0.55)" : null, 1.5);
+ctx.font = bold ${fontSize}px Arial;
+ctx.fillStyle = fg;
+const tw = ctx.measureText(text).width;
+ctx.fillText(text, r.x + (r.w - tw) / 2, r.y + r.h / 2 + fontSize * 0.35);
+}
+function drawMenuScreen() {
+const isArcade = worldMode === "ARCADE";
+roundRect(homeWorldBtn.x, homeWorldBtn.y, homeWorldBtn.w, homeWorldBtn.h, 12, isArcade ? "rgb(38,95,115)" : "rgb(65,135,55)", "rgba(220,240,245,0.7)", 1.5);
+const cx = homeWorldBtn.x + homeWorldBtn.w / 2, cy = homeWorldBtn.y + 18;
+fillPolygon([[cx - 12, cy], [cx, cy - 10], [cx + 12, cy]], "rgb(225,95,65)");
+ctx.fillStyle = "rgb(245,235,215)"; ctx.fillRect(cx - 8, cy, 16, 12);
+ctx.fillStyle = "rgb(120,80,50)"; ctx.fillRect(cx - 3, cy + 4, 6, 8);
+ctx.font = "bold 9px Arial"; ctx.fillStyle = "#FFF";
+const lbl = isArcade ? "АРКАДА" : "УРОВНИ";
+ctx.fillText(lbl, homeWorldBtn.x + (homeWorldBtn.w - ctx.measureText(lbl).width) / 2, homeWorldBtn.y + 45);
+ctx.font = "bold 31px Arial";
+const worldTitle = isArcade ? "АРКАДНЫЙ МИР" : "МИР УРОВНЕЙ";
+drawShadowText(worldTitle, (boardWidth - ctx.measureText(worldTitle).width) / 2, 145);
+const cardBg = isArcade ? "rgba(45,85,90,0.76)" : levels[selectedLevel].cardColor;
+roundRect(26, 175, 308, 215, 20, cardBg, "rgba(255,255,255,0.28)", 1.5);
+ctx.font = "12px Arial"; ctx.fillStyle = "rgb(235,245,245)";
+const hint = "Нажмите на домик слева сверху для смены мира";
+ctx.fillText(hint, (boardWidth - ctx.measureText(hint).width) / 2, 203);
+if (isArcade) {
+drawRoundedButton({ x: 48, y: 222, w: 264, h: 46 }, "Бесконечно • Смена биомов каждые 10 оч.", "rgb(66,135,225)", "#FFF", 11, false);
+} else {
+drawRoundedButton(lvlPrevBtn, "<", "rgba(255,255,255,0.2)", "#FFF", 16, true);
+drawRoundedButton(lvlNextBtn, ">", "rgba(255,255,255,0.2)", "#FFF", 16, true);
+const lvl = levels[selectedLevel];
+const isUnl = unlockedLevels[selectedLevel];
+const isDone = completedLevels[selectedLevel];
+const txt = !isUnl ? ${lvl.title} (${lvl.unlockCost} мон.) : ${lvl.title} • Цель: ${lvl.targetScore}${isDone ? " ✓" : ""};
+drawRoundedButton(lvlCenterBtn, txt, !isUnl ? "rgb(165,165,165)" : "rgb(255,232,95)", "rgb(35,35,35)", 11, false);
+ctx.font = "11px Arial"; ctx.fillStyle = "rgba(220,220,220,0.82)";
+const sub = Уровень ${selectedLevel + 1}/${levels.length} • Нажмите по центру — купить/играть;
+ctx.fillText(sub, (boardWidth - ctx.measureText(sub).width) / 2, 279);
+}
+drawRoundedButton(openShopBtn, МАГАЗИН СКИНОВ (${skins.length}), "rgb(248,195,28)", "rgb(30,30,30)", 14, false);
+drawBird(52, birdY, birdWidth, birdHeight, currentSkin);
+ctx.font = "bold 15px Arial";
+drawShadowText("ТАП / ПРОБЕЛ — старт", 96, 363);
+}
+function drawShopScreen() {
+ctx.fillStyle = "rgba(20,40,45,0.76)";
+ctx.fillRect(0, 38, boardWidth, boardHeight - 123);
+roundRect(32, 160, 296, 335, 22, "rgb(34,44,58)", "rgb(235,190,45)", 2);
+ctx.font = "bold 22px Arial";
+const title = "МАГАЗИН СКИНОВ";
+drawShadowText(title, (boardWidth - ctx.measureText(title).width) / 2, 205);
+const s = skins[previewSkin];
+ctx.font = "bold 15px Arial";
+const sub = ${s.name} (${previewSkin + 1}/${skins.length});
+drawShadowText(sub, (boardWidth - ctx.measureText(sub).width) / 2, 235, "rgb(255,225,95)");
+drawBird(boardWidth / 2 - birdWidth / 2, 298, birdWidth, birdHeight, previewSkin, 1.8);
+drawRoundedButton(shopPrevBtn, "<", "rgba(255,255,255,0.2)", "#FFF", 18, true);
+drawRoundedButton(shopNextBtn, ">", "rgba(255,255,255,0.2)", "#FFF", 18, true);
+const isUnl = unlockedSkins[previewSkin];
+const isSel = currentSkin === previewSkin;
+const canAfford = totalCoins >= s.price;
+let actTxt = "", actBg = "", actFg = "";
+if (isSel) { actTxt = "ВЫБРАНО"; actBg = "rgb(92,175,245)"; actFg = "rgb(25,35,45)"; }
+else if (isUnl) { actTxt = "ВЫБРАТЬ"; actBg = "rgb(115,200,85)"; actFg = "#FFF"; }
+else {
+actTxt = КУПИТЬ (${s.price} мон.);
+actBg = canAfford ? "rgb(248,195,28)" : "rgb(110,120,130)";
+actFg = canAfford ? "rgb(30,30,30)" : "rgb(200,205,210)";
+}
+drawRoundedButton(shopActionBtn, actTxt, actBg, actFg, 14, false);
+drawRoundedButton(shopBackBtn, "НАЗАД (Esc)", "rgb(218,78,72)", "#FFF", 14, false);
+}
+function update(now) {
+hoverTick += 0.1;
+if (screenState !== "GAMEOVER" && screenState !== "LEVEL_COMPLETE") {
+const speed = screenState === "PLAYING" ? velocityX : -2;
+groundOffset = (groundOffset + speed) % 48;
+if (Math.floor(hoverTick * 10) % 2 === 0) cityOffset = (cityOffset - 1) % 44;
+if (Math.floor(hoverTick * 10) % 4 === 0) cloudOffset = (cloudOffset + 1) % (boardWidth + 140);
+}
+effects = effects.filter(ft => { ft.y -= 1.2; ft.life--; return ft.life > 0; });
+particles = particles.filter(tp => { tp.x += velocityX * 0.6; tp.y += 0.5; tp.size *= 0.94; tp.life--; return tp.life > 0; });
+if (screenState === "MENU" || screenState === "SHOP") {
+birdY = 345 + Math.sin(hoverTick) * 4;
+wingAngle = Math.sin(hoverTick * 2) * 0.35;
+birdAngle = 0;
+return;
+}
+if (screenState !== "PLAYING") return;
+if (now - lastSpawnTime >= spawnInterval) {
+placePipes();
+lastSpawnTime = now;
+}
+velocityY += gravity;
+birdY = Math.max(0, birdY + velocityY);
+const targetBirdAngle = Math.max(-0.45, Math.min(0.8, velocityY * 0.06));
+birdAngle += (targetBirdAngle - birdAngle) * 0.15;
+const targetWingAngle = Math.max(-0.55, Math.min(0.65, -velocityY * 0.09));
+wingAngle += (targetWingAngle - wingAngle) * 0.25;
+for (const p of pipes) {
+p.x += velocityX;
+if (!p.passed && birdX > p.x + p.width) {
+p.passed = true;
+score += 0.5;
+if (worldMode === "ARCADE") {
+if (Math.floor(score) > arcadeHighScore) {
+arcadeHighScore = Math.floor(score);
+saveProgress();
+}
+} else if (Math.floor(score) >= levels[selectedLevel].targetScore) {
+completedLevels[selectedLevel] = true;
+saveProgress();
+screenState = "LEVEL_COMPLETE";
+}
+}
+if (birdX + 3 < p.x + p.width && birdX + birdWidth - 3 > p.x && birdY + 3 < p.y + p.height && birdY + birdHeight - 3 > p.y) {
+screenState = "GAMEOVER";
+}
+}
+pipes = pipes.filter(p => p.x + p.width > -20);
+for (const c of coins) {
+c.x += velocityX;
+if (!c.collected && birdX < c.x + c.size && birdX + birdWidth > c.x && birdY < c.y + c.size && birdY + birdHeight > c.y) {
+c.collected = true;
+totalCoins++;
+saveProgress();
+effects.push({ text: "+1", x: c.x, y: c.y, life: 35 });
+}
+}
+coins = coins.filter(c => c.x + c.size > -20 && !c.collected);
+if (birdY + birdHeight > boardHeight - 85) {
+screenState = "GAMEOVER";
+}
+}
+function draw() {
+const biome = getCurrentBiome();
+const skyCol = levels[biome].skyColor;
+ctx.fillStyle = skyCol;
+ctx.fillRect(0, 0, boardWidth, boardHeight);
+drawDetailedScenery(skyCol);
+if (screenState === "PLAYING" || screenState === "GAMEOVER" || screenState === "LEVEL_COMPLETE") {
+for (const p of pipes) drawThemedPipe(p, biome);
+for (const c of coins) if (!c.collected) drawCoin(c.x, c.y, c.size, true);
+for (const tp of particles) fillOval(tp.x, tp.y, tp.size, tp.size, "rgba(255,255,255,0.63)");
+ctx.font = "bold 16px Arial";
+for (const ft of effects) drawShadowText(ft.text, ft.x, ft.y, "rgb(255,225,65)");
+}
+drawDetailedGround();
+ctx.font = "bold 15px Arial";
+drawShadowText("Рекорд Аркады: " + arcadeHighScore, 14, 26);
+drawCoin(245, 11, 18, false);
+drawShadowText(String(totalCoins), 268, 26);
+if (screenState === "MENU") {
+drawMenuScreen();
+} else if (screenState === "SHOP") {
+drawShopScreen();
+} else if (screenState === "PLAYING") {
+drawBird(birdX, birdY, birdWidth, birdHeight, currentSkin);
+ctx.font = "bold 34px Arial";
+const scoreText = worldMode === "ARCADE" ? String(Math.floor(score)) : ${Math.floor(score)} / ${levels[selectedLevel].targetScore};
+drawShadowText(scoreText, (boardWidth - ctx.measureText(scoreText).width) / 2, 95);
+} else if (screenState === "GAMEOVER" || screenState === "LEVEL_COMPLETE") {
+drawBird(birdX, birdY, birdWidth, birdHeight, currentSkin);
+roundRect(40, 195, 280, 165, 20, "rgba(35,55,65,0.88)", "rgba(255,255,255,0.35)", 1.5);
+const isWin = screenState === "LEVEL_COMPLETE";
+ctx.font = "bold 24px Arial";
+const title = isWin ? "УРОВЕНЬ ПРОЙДЕН!" : "GAME OVER";
+drawShadowText(title, (boardWidth - ctx.measureText(title).width) / 2, 240, isWin ? "rgb(115,225,85)" : "#FFF");
+ctx.font = "bold 17px Arial";
+const sub = Счёт: ${Math.floor(score)}   Монет: ${totalCoins};
+drawShadowText(sub, (boardWidth - ctx.measureText(sub).width) / 2, 280, "rgb(255,225,65)");
+ctx.font = "bold 14px Arial";
+const hint = "ТАП или ПРОБЕЛ — в меню";
+drawShadowText(hint, (boardWidth - ctx.measureText(hint).width) / 2, 325);
+}
+}
+function loop(now) {
+update(now);
+draw();
+requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+
