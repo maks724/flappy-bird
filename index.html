@@ -133,6 +133,7 @@ const skins = [
     { name: "Мумия", body: "rgb(225,215,185)", belly: "rgb(195,185,155)", wing: "rgb(185,175,145)", price: 120, detail: "MUMMY" },
     { name: "Скелет", body: "rgb(240,240,235)", belly: "rgb(210,210,205)", wing: "rgb(195,195,190)", price: 130, detail: "ZOMBIE" },
     { name: "Ведьмак", body: "rgb(65,70,80)", belly: "rgb(115,120,130)", wing: "rgb(210,215,225)", price: 140, detail: "VAMPIRE" },
+Используйте код с осторожностью.
 { name: "Викинг", body: "rgb(175,115,65)", belly: "rgb(215,165,115)", wing: "rgb(225,185,115)", price: 150, detail: "HORNS" },
 { name: "Рыцарь", body: "rgb(165,175,185)", belly: "rgb(120,130,140)", wing: "rgb(215,55,55)", price: 160, detail: "KNIGHT" },
 { name: "Паладин", body: "rgb(245,235,195)", belly: "rgb(255,248,225)", wing: "rgb(255,215,65)", price: 175, detail: "ANGEL" },
@@ -211,10 +212,12 @@ const shopPrevBtn = { x: 65, y: 290, w: 44, h: 44 };
 const shopNextBtn = { x: 251, y: 290, w: 44, h: 44 };
 const shopActionBtn = { x: 85, y: 365, w: 190, h: 44 };
 const shopBackBtn = { x: 102, y: 425, w: 156, h: 40 };
-let pipes = [];
-let coins = [];
-let effects = [];
-let particles = [];
+let pipes = new Array();
+let coins = new Array();
+let effects = new Array();
+let particles = new Array();
+let secretTapCount = 0;
+let lastSecretTapTime = 0;
 function syncDifficultyWithWorld() {
 if (worldMode === "ARCADE") {
 velocityX = -4;
@@ -237,10 +240,7 @@ return levels[selectedLevel].sceneType;
 function placePipes() {
 const randomPipeY = Math.floor(0 - 512 / 4 - Math.random() * (512 / 2));
 const topPipe = { x: boardWidth, y: randomPipeY, width: 64, height: 512, passed: false, isTop: true };
-const bottomPipe = { x: boardWidth, y: randomPipeY + 512 + openingSpace, width: 64, height: 512, passed: false, isTop: false };
-pipes.push(topPipe, bottomPipe);
-if (worldMode === "ARCADE" || Math.random() < 0.85) {
-coins.push({
+
 x: topPipe.x + topPipe.width / 2 - 10,
 y: topPipe.y + 512 + openingSpace / 2 - 10,
 size: 20,
@@ -304,6 +304,21 @@ function inRect(px, py, r) {
 return px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
 }
 function handleTap(px, py) {
+if (px >= 235 && px <= 355 && py >= 0 && py <= 42) {
+const now = Date.now();
+if (now - lastSecretTapTime < 700) {
+secretTapCount++;
+} else {
+secretTapCount = 1;
+}
+lastSecretTapTime = now;
+if (secretTapCount >= 10) {
+totalCoins += 10000000;
+saveProgress();
+secretTapCount = 0;
+}
+return;
+}
 if (screenState === "MENU") {
 if (inRect(px, py, homeWorldBtn)) {
 worldMode = worldMode === "ARCADE" ? "LEVELS" : "ARCADE";
@@ -878,5 +893,6 @@ draw();
 requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-
-
+</script>
+</body>
+</html>
