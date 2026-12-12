@@ -173,8 +173,8 @@ let arcadeHighScore = Number(localStorage.getItem("fb_highScore")) || 0;
 let totalCoins = localStorage.getItem("fb_coins") !== null ? Number(localStorage.getItem("fb_coins")) : 9;
 let currentSkin = Number(localStorage.getItem("fb_currentSkin")) || 0;
 let previewSkin = currentSkin;
-let unlockedSkins = JSON.parse(localStorage.getItem("fb_unlockedSkins")) || skins.map((, i) => i === 0);
-let unlockedLevels = JSON.parse(localStorage.getItem("fb_unlockedLevels")) || levels.map((, i) => i === 0);
+let unlockedSkins = JSON.parse(localStorage.getItem("fb_unlockedSkins")) || skins.map((item, idx) => idx === 0);
+let unlockedLevels = JSON.parse(localStorage.getItem("fb_unlockedLevels")) || levels.map((item, idx) => idx === 0);
 let completedLevels = JSON.parse(localStorage.getItem("fb_completedLevels")) || levels.map(() => false);
 function saveProgress() {
 localStorage.setItem("fb_highScore", arcadeHighScore);
@@ -895,5 +895,6 @@ draw();
 requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-
-
+</script>
+</body>
+</html>
