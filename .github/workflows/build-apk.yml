@@ -23,16 +23,34 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Create Capacitor Android App
+      - name: Create App Icon and Fullscreen Config
         run: |
-          mkdir -p www
+          mkdir -p www resources
           cp index.html www/
           cp manifest.json www/
+          python3 -c '
+          from PIL import Image, ImageDraw
+          img = Image.new("RGBA", (1024, 1024), (110, 193, 201, 255))
+          d = ImageDraw.Draw(img)
+          d.ellipse([210, 310, 770, 730], fill=(248, 200, 48, 255), outline=(45, 35, 25, 255), width=24)
+          d.ellipse([280, 520, 690, 715], fill=(255, 238, 145, 255))
+          d.polygon([(740, 480), (910, 545), (740, 610)], fill=(232, 97, 1, 255), outline=(45, 35, 25, 255), width=20)
+          d.ellipse([540, 360, 700, 520], fill=(255, 255, 255, 255), outline=(45, 35, 25, 255), width=20)
+          d.ellipse([615, 405, 680, 475], fill=(0, 0, 0, 255))
+          d.ellipse([290, 470, 530, 610], fill=(255, 250, 210, 255), outline=(45, 35, 25, 255), width=20)
+          img.save("resources/icon.png")
+          img.save("resources/splash.png")
+          '
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/status-bar @capacitor/assets
           npx cap init "Flappy Bird" "com.maks724.flappybird" --web-dir=www
           npx cap add android
+          npx @capacitor/assets generate --android
           npx cap sync android
+
+      - name: Enable True Fullscreen in Android
+        run: |
+          sed -i 's/<\/resources>/<item name="android:windowFullscreen">true<\/item><item name="android:windowLayoutInDisplayCutoutMode">shortEdges<\/item><\/resources>/' android/app/src/main/res/values/styles.xml
 
       - name: Build Debug APK
         run: |
