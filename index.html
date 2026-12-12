@@ -7,7 +7,6 @@
     <link rel="manifest" href="manifest.json">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#6ec1c9">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%236ec1c9'/%3E%3Cellipse cx='245' cy='265' rx='150' ry='110' fill='%23f8c830' stroke='%232d2319' stroke-width='18'/%3E%3Cellipse cx='245' cy='305' rx='110' ry='55' fill='%23ffee91'/%3E%3Cpolygon points='380,245 470,280 380,315' fill='%23e86101' stroke='%232d2319' stroke-width='16'/%3E%3Ccircle cx='315' cy='220' r='40' fill='%23ffffff' stroke='%232d2319' stroke-width='16'/%3E%3Ccircle cx='330' cy='220' r='18' fill='%23000000'/%3E%3Cellipse cx='195' cy='275' rx='65' ry='40' fill='%23fffad2' stroke='%232d2319' stroke-width='16'/%3E%3C/svg%3E">
     <style>
         * {
             box-sizing: border-box;
@@ -52,7 +51,7 @@ let screenState = "MENU";
 let worldMode = "ARCADE";
 let selectedLevel = 0;
 
-const levels = [];
+const levels = new Array();
 function initLevels() {
     levels.push({ title: "Уровень 1: День",   targetScore: 10, unlockCost: 0,  skyColor: "rgb(110,193,201)", cardColor: "rgba(45,85,90,0.75)",  velocityX: -4, openingSpace: 165, spawnInterval: 1550, sceneType: 0 });
     levels.push({ title: "Уровень 2: Закат",  targetScore: 15, unlockCost: 15, skyColor: "rgb(224,122,72)",  cardColor: "rgba(102,52,32,0.78)", velocityX: -4, openingSpace: 150, spawnInterval: 1450, sceneType: 1 });
@@ -60,9 +59,9 @@ function initLevels() {
     levels.push({ title: "Уровень 4: Космос", targetScore: 25, unlockCost: 50, skyColor: "rgb(20,15,42)",    cardColor: "rgba(45,32,85,0.82)",  velocityX: -5, openingSpace: 130, spawnInterval: 1250, sceneType: 3 });
     levels.push({ title: "Уровень 5: Вулкан", targetScore: 30, unlockCost: 75, skyColor: "rgb(145,38,32)",   cardColor: "rgba(75,22,20,0.82)",  velocityX: -6, openingSpace: 125, spawnInterval: 1150, sceneType: 4 });
 
-    const biomeNames = ["День", "Закат", "Ночь", "Космос", "Вулкан"];
-    const skyColors = ["rgb(110,193,201)", "rgb(224,122,72)", "rgb(32,42,76)", "rgb(20,15,42)", "rgb(145,38,32)"];
-    const cardColors = ["rgba(45,85,90,0.75)", "rgba(102,52,32,0.78)", "rgba(22,28,52,0.82)", "rgba(45,32,85,0.82)", "rgba(75,22,20,0.82)"];
+    const biomeNames = Array.of("День", "Закат", "Ночь", "Космос", "Вулкан");
+    const skyColors = Array.of("rgb(110,193,201)", "rgb(224,122,72)", "rgb(32,42,76)", "rgb(20,15,42)", "rgb(145,38,32)");
+    const cardColors = Array.of("rgba(45,85,90,0.75)", "rgba(102,52,32,0.78)", "rgba(22,28,52,0.82)", "rgba(45,32,85,0.82)", "rgba(75,22,20,0.82)");
 
     let prevCost = 75;
     for (let lvlNum = 6; lvlNum <= 45; lvlNum++) {
@@ -76,11 +75,11 @@ function initLevels() {
         const interval = Math.max(950, 1250 - lvlNum * 6);
 
         levels.push({
-            title: `Уровень ${lvlNum}: ${biomeNames[biome]}`,
+            title: `Уровень ${lvlNum}: ${biomeNames.at(biome)}`,
             targetScore: target,
             unlockCost: cost,
-            skyColor: skyColors[biome],
-            cardColor: cardColors[biome],
+            skyColor: skyColors.at(biome),
+            cardColor: cardColors.at(biome),
             velocityX: speed,
             openingSpace: gap,
             spawnInterval: interval,
@@ -90,7 +89,7 @@ function initLevels() {
 }
 initLevels();
 
-const skins = [
+const skins = Array.of(
     { name: "Классика", body: "rgb(248,200,48)", belly: "rgb(255,238,145)", wing: "rgb(255,250,210)", price: 0, detail: "CHEEK" },
     { name: "Красный", body: "rgb(235,64,52)", belly: "rgb(255,155,140)", wing: "rgb(255,190,180)", price: 5, detail: "CREST" },
     { name: "Синий", body: "rgb(52,152,235)", belly: "rgb(155,210,255)", wing: "rgb(195,235,255)", price: 8, detail: "CHEEK" },
@@ -133,12 +132,11 @@ const skins = [
     { name: "Мумия", body: "rgb(225,215,185)", belly: "rgb(195,185,155)", wing: "rgb(185,175,145)", price: 120, detail: "MUMMY" },
     { name: "Скелет", body: "rgb(240,240,235)", belly: "rgb(210,210,205)", wing: "rgb(195,195,190)", price: 130, detail: "ZOMBIE" },
     { name: "Ведьмак", body: "rgb(65,70,80)", belly: "rgb(115,120,130)", wing: "rgb(210,215,225)", price: 140, detail: "VAMPIRE" },
-Используйте код с осторожностью.
-{ name: "Викинг", body: "rgb(175,115,65)", belly: "rgb(215,165,115)", wing: "rgb(225,185,115)", price: 150, detail: "HORNS" },
-{ name: "Рыцарь", body: "rgb(165,175,185)", belly: "rgb(120,130,140)", wing: "rgb(215,55,55)", price: 160, detail: "KNIGHT" },
-{ name: "Паладин", body: "rgb(245,235,195)", belly: "rgb(255,248,225)", wing: "rgb(255,215,65)", price: 175, detail: "ANGEL" },
-{ name: "Некромант", body: "rgb(45,30,60)", belly: "rgb(85,60,110)", wing: "rgb(95,235,115)", price: 190, detail: "DEVIL" },
-{ name: "Алхимик", body: "rgb(75,145,125)", belly: "rgb(135,205,185)", wing: "rgb(195,245,115)", price: 205, detail: "VISOR" },
+    { name: "Викинг", body: "rgb(175,115,65)", belly: "rgb(215,165,115)", wing: "rgb(225,185,115)", price: 150, detail: "HORNS" },
+    { name: "Рыцарь", body: "rgb(165,175,185)", belly: "rgb(120,130,140)", wing: "rgb(215,55,55)", price: 160, detail: "KNIGHT" },
+    { name: "Паладин", body: "rgb(245,235,195)", belly: "rgb(255,248,225)", wing: "rgb(255,215,65)", price: 175, detail: "ANGEL" },
+    { name: "Некромант", body: "rgb(45,30,60)", belly: "rgb(85,60,110)", wing: "rgb(95,235,115)", price: 190, detail: "DEVIL" },
+    { name: "Алхимик", body: "rgb(75,145,125)", belly: "rgb(135,205,185)", wing: "rgb(195,245,115)", price: 205, detail: "VISOR" },
 { name: "Инженер", body: "rgb(215,135,45)", belly: "rgb(245,185,105)", wing: "rgb(95,115,135)", price: 220, detail: "ANTENNA" },
 { name: "Космонавт", body: "rgb(245,248,255)", belly: "rgb(210,220,235)", wing: "rgb(255,145,40)", price: 240, detail: "ASTRONAUT" },
 { name: "Пришелец", body: "rgb(85,215,95)", belly: "rgb(155,245,165)", wing: "rgb(165,255,145)", price: 260, detail: "ANTENNA" },
@@ -170,7 +168,7 @@ const skins = [
 { name: "Зевс", body: "rgb(245,245,255)", belly: "rgb(255,245,185)", wing: "rgb(255,215,45)", price: 1700, detail: "CROWN" },
 { name: "Хронос", body: "rgb(185,155,85)", belly: "rgb(230,205,145)", wing: "rgb(115,225,235)", price: 2000, detail: "HALO_BLUE" },
 { name: "Абсолют", body: "rgb(255,255,255)", belly: "rgb(255,245,195)", wing: "rgb(255,215,0)", price: 2500, detail: "CROWN" }
-];
+);
 let arcadeHighScore = Number(localStorage.getItem("fb_highScore")) || 0;
 let totalCoins = localStorage.getItem("fb_coins") !== null ? Number(localStorage.getItem("fb_coins")) : 9;
 let currentSkin = Number(localStorage.getItem("fb_currentSkin")) || 0;
@@ -224,7 +222,7 @@ velocityX = -4;
 openingSpace = 155;
 spawnInterval = 1500;
 } else {
-const lvl = levels[selectedLevel];
+const lvl = levels.at(selectedLevel);
 velocityX = lvl.velocityX;
 openingSpace = lvl.openingSpace;
 spawnInterval = lvl.spawnInterval;
@@ -235,12 +233,15 @@ function getCurrentBiome() {
 if (worldMode === "ARCADE") {
 return Math.floor(score / 10) % 5;
 }
-return levels[selectedLevel].sceneType;
+return levels.at(selectedLevel).sceneType;
 }
 function placePipes() {
 const randomPipeY = Math.floor(0 - 512 / 4 - Math.random() * (512 / 2));
 const topPipe = { x: boardWidth, y: randomPipeY, width: 64, height: 512, passed: false, isTop: true };
-
+const bottomPipe = { x: boardWidth, y: randomPipeY + 512 + openingSpace, width: 64, height: 512, passed: false, isTop: false };
+pipes.push(topPipe, bottomPipe);
+if (worldMode === "ARCADE" || Math.random() < 0.85) {
+coins.push({
 x: topPipe.x + topPipe.width / 2 - 10,
 y: topPipe.y + 512 + openingSpace / 2 - 10,
 size: 20,
@@ -260,13 +261,13 @@ life: 18
 }
 function startOrJump() {
 if (screenState === "MENU") {
-if (worldMode === "LEVELS" && !unlockedLevels[selectedLevel]) return;
+if (worldMode === "LEVELS" && !unlockedLevels.at(selectedLevel)) return;
 syncDifficultyWithWorld();
 birdY = boardHeight / 2 - 40;
-pipes = [];
-coins = [];
-effects = [];
-particles = [];
+pipes = new Array();
+coins = new Array();
+effects = new Array();
+particles = new Array();
 score = 0;
 screenState = "PLAYING";
 velocityY = -8.5;
@@ -280,22 +281,22 @@ birdY = 345;
 velocityY = 0;
 wingAngle = 0;
 birdAngle = 0;
-pipes = [];
-coins = [];
-effects = [];
-particles = [];
+pipes = new Array();
+coins = new Array();
+effects = new Array();
+particles = new Array();
 score = 0;
 screenState = "MENU";
 }
 }
 function handleShopAction() {
-const s = skins[previewSkin];
-if (unlockedSkins[previewSkin]) {
+const s = skins.at(previewSkin);
+if (unlockedSkins.at(previewSkin)) {
 currentSkin = previewSkin;
 saveProgress();
 } else if (totalCoins >= s.price) {
 totalCoins -= s.price;
-unlockedSkins[previewSkin] = true;
+unlockedSkins.splice(previewSkin, 1, true);
 currentSkin = previewSkin;
 saveProgress();
 }
@@ -342,12 +343,12 @@ syncDifficultyWithWorld();
 return;
 }
 if (inRect(px, py, lvlCenterBtn)) {
-const lvl = levels[selectedLevel];
-if (!unlockedLevels[selectedLevel] && totalCoins >= lvl.unlockCost) {
+const lvl = levels.at(selectedLevel);
+if (!unlockedLevels.at(selectedLevel) && totalCoins >= lvl.unlockCost) {
 totalCoins -= lvl.unlockCost;
-unlockedLevels[selectedLevel] = true;
+unlockedLevels.splice(selectedLevel, 1, true);
 saveProgress();
-} else if (unlockedLevels[selectedLevel]) {
+} else if (unlockedLevels.at(selectedLevel)) {
 startOrJump();
 }
 return;
@@ -401,8 +402,8 @@ syncDifficultyWithWorld();
 function fillPolygon(pts, color) {
 ctx.fillStyle = color;
 ctx.beginPath();
-ctx.moveTo(pts[0][0], pts[0][1]);
-for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+ctx.moveTo(pts.at(0).at(0), pts.at(0).at(1));
+for (let i = 1; i < pts.length; i++) ctx.lineTo(pts.at(i).at(0), pts.at(i).at(1));
 ctx.closePath();
 ctx.fill();
 }
@@ -410,8 +411,8 @@ function strokePolygon(pts, color, width = 1.5) {
 ctx.strokeStyle = color;
 ctx.lineWidth = width;
 ctx.beginPath();
-ctx.moveTo(pts[0][0], pts[0][1]);
-for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+ctx.moveTo(pts.at(0).at(0), pts.at(0).at(1));
+for (let i = 1; i < pts.length; i++) ctx.lineTo(pts.at(i).at(0), pts.at(i).at(1));
 ctx.closePath();
 ctx.stroke();
 }
@@ -464,9 +465,9 @@ fillOval(sx - 2, sy - 2, 4, 4, "rgba(255,255,235,0.85)");
 }
 }
 function drawFluffyClouds(col) {
-const base =;
+const base = Array.of(30, 190, 340);
 for (let i = 0; i < base.length; i++) {
-const cx = ((base[i] + cloudOffset) % (boardWidth + 140)) - 100;
+const cx = ((base.at(i) + cloudOffset) % (boardWidth + 140)) - 100;
 const cy = i % 2 === 0 ? 105 : 155;
 fillOval(cx, cy, 95, 34, col);
 fillOval(cx + 22, cy - 12, 60, 36, col);
@@ -488,11 +489,11 @@ ctx.stroke();
 }
 }
 function drawCitySilhouette(horizonY, buildingCol, windowCol) {
-const heights =;
+const heights = Array.of(55, 85, 45, 95, 65, 75, 50, 90, 60);
 const w = 44;
 for (let i = -1; i < 10; i++) {
 const bx = i * w + cityOffset;
-const bh = heights[Math.abs(i) % heights.length];
+const bh = heights.at(Math.abs(i) % heights.length);
 const by = horizonY - bh;
 ctx.fillStyle = buildingCol;
 ctx.fillRect(bx, by, w - 3, bh);
@@ -551,9 +552,9 @@ fillOval(70, 144, 4, 4, "rgb(140,155,180)");
 const smokeY = Math.floor(hoverTick * 12) % 60;
 fillOval(238, horizonY - 155 - smokeY, 26, 20, "rgba(65,55,55,0.47)");
 fillOval(230, horizonY - 175 - smokeY, 36, 24, "rgba(65,55,55,0.47)");
-fillPolygon([[160, horizonY], [250, horizonY - 135], [340, horizonY]], "rgb(95,26,24)");
-fillPolygon([[20, horizonY], [110, horizonY - 95], [210, horizonY]], "rgb(95,26,24)");
-fillPolygon([[236, horizonY - 114], [250, horizonY - 135], [264, horizonY - 114], [256, horizonY - 102], [250, horizonY - 115], [244, horizonY - 100]], "rgb(255,140,30)");
+fillPolygon(Array.of(Array.of(160, horizonY), Array.of(250, horizonY - 135), Array.of(340, horizonY)), "rgb(95,26,24)");
+fillPolygon(Array.of(Array.of(20, horizonY), Array.of(110, horizonY - 95), Array.of(210, horizonY)), "rgb(95,26,24)");
+fillPolygon(Array.of(Array.of(236, horizonY - 114), Array.of(250, horizonY - 135), Array.of(264, horizonY - 114), Array.of(256, horizonY - 102), Array.of(250, horizonY - 115), Array.of(244, horizonY - 100)), "rgb(255,140,30)");
 for (let i = 0; i < 14; i++) {
 const sx = (i * 37 + Math.floor(hoverTick * 8)) % boardWidth;
 const sy = horizonY - 20 - ((i * 53 + Math.floor(hoverTick * 18)) % 240);
@@ -575,7 +576,7 @@ ctx.fillRect(x + 14, groundY + 68, 14, 3);
 ctx.fillStyle = "rgb(115,191,46)";
 ctx.fillRect(0, groundY, boardWidth, grassH);
 for (let x = -30 + groundOffset; x < boardWidth + 30; x += 24) {
-fillPolygon([[x, groundY], [x + 12, groundY], [x + 4, groundY + grassH], [x - 8, groundY + grassH]], "rgb(88,155,32)");
+fillPolygon(Array.of(Array.of(x, groundY), Array.of(x + 12, groundY), Array.of(x + 4, groundY + grassH), Array.of(x - 8, groundY + grassH)), "rgb(88,155,32)");
 }
 for (let x = -24 + groundOffset; x < boardWidth + 24; x += 48) {
 fillOval(x + 10, groundY - 4, 4, 4, "rgb(255,235,65)");
@@ -621,18 +622,18 @@ ctx.moveTo(x + w / 3, y + 3); ctx.lineTo(x + w / 2 + 2, y + 8);
 ctx.moveTo(x + w / 3 + 3, y + 2); ctx.lineTo(x + w / 3 + 1, y + 6);
 ctx.stroke();
 } else if (detail === "VAMPIRE") {
-fillPolygon([[x + 2, y + 6], [x - 3, y - 4], [x + 8, y + 4]], "rgb(145,20,35)");
-fillPolygon([[x + w - 3, y + h / 2 + 2], [x + w, y + h / 2 + 8], [x + w + 1, y + h / 2 + 2]], "#FFF");
+fillPolygon(Array.of(Array.of(x + 2, y + 6), Array.of(x - 3, y - 4), Array.of(x + 8, y + 4)), "rgb(145,20,35)");
+fillPolygon(Array.of(Array.of(x + w - 3, y + h / 2 + 2), Array.of(x + w, y + h / 2 + 8), Array.of(x + w + 1, y + h / 2 + 2)), "#FFF");
 fillOval(x + w * 0.68, y + h * 0.22, 4, 4, "rgb(235,20,45)");
 } else if (detail === "CROWN") {
-const pts = [[x + 9, y + 2], [x + 9, y - 8], [x + 14, y - 3], [x + 19, y - 9], [x + 24, y - 3], [x + 29, y - 8], [x + 29, y + 2]];
+const pts = Array.of(Array.of(x + 9, y + 2), Array.of(x + 9, y - 8), Array.of(x + 14, y - 3), Array.of(x + 19, y - 9), Array.of(x + 24, y - 3), Array.of(x + 29, y - 8), Array.of(x + 29, y + 2));
 fillPolygon(pts, "rgb(255,215,0)");
 strokePolygon(pts, "rgb(80,55,20)", 1.3);
 fillOval(x + 17, y - 3, 4, 4, "rgb(235,30,60)");
 } else if (detail === "NINJA") {
 ctx.fillStyle = "rgb(220,35,45)";
 ctx.fillRect(x + 3, y + 4, w - 6, 4);
-fillPolygon([[x + 3, y + 5], [x - 7, y + 1], [x - 5, y + 8]], "rgb(220,35,45)");
+fillPolygon(Array.of(Array.of(x + 3, y + 5), Array.of(x - 7, y + 1), Array.of(x - 5, y + 8)), "rgb(220,35,45)");
 } else if (detail === "PIRATE") {
 fillOval(x + w * 0.54, y + h * 0.12, w * 0.28, h * 0.38, "rgb(30,30,35)");
 ctx.strokeStyle = "rgb(30,30,35)"; ctx.lineWidth = 1.8;
@@ -649,45 +650,46 @@ strokeOval(x - 3, y - 4, w + 8, h + 8, "rgba(255,255,255,0.7)", 1.5);
 roundRect(x + w * 0.52, y + h * 0.16, w * 0.38, h * 0.28, 4, "rgb(0,240,255)");
 ctx.fillStyle = "#FFF"; ctx.fillRect(x + w * 0.56, y + h * 0.20, 6, 2);
 } else if (detail === "DEVIL" || detail === "HORNS") {
-fillPolygon([[x + 14, y + 2], [x + 12, y - 7], [x + 19, y + 1]], "rgb(120,15,20)");
-fillPolygon([[x + 21, y + 1], [x + 23, y - 7], [x + 26, y + 2]], "rgb(120,15,20)");
+fillPolygon(Array.of(Array.of(x + 14, y + 2), Array.of(x + 12, y - 7), Array.of(x + 19, y + 1)), "rgb(120,15,20)");
+fillPolygon(Array.of(Array.of(x + 21, y + 1), Array.of(x + 23, y - 7), Array.of(x + 26, y + 2)), "rgb(120,15,20)");
 } else if (detail === "ANGEL") {
 strokeOval(x + 8, y - 7, 20, 5, "rgb(255,225,50)", 2);
 } else if (detail === "HALO_BLUE") {
 strokeOval(x + 8, y - 7, 20, 5, "rgb(140,235,255)", 2);
 } else if (detail === "SANTA") {
-fillPolygon([[x + 8, y + 2], [x + 18, y - 9], [x + 26, y + 2]], "rgb(220,35,45)");
+fillPolygon(Array.of(Array.of(x + 8, y + 2), Array.of(x + 18, y - 9), Array.of(x + 26, y + 2)), "rgb(220,35,45)");
 ctx.fillStyle = "#FFF"; ctx.fillRect(x + 8, y, 18, 3);
 fillOval(x + 6, y - 10, 5, 5, "#FFF");
 } else if (detail === "LEAF") {
 fillOval(x + w / 2 - 4, y - 6, 11, 6, "rgb(75,185,55)");
 } else if (detail === "CREST") {
-fillPolygon([[x + 11, y + 2], [x + 14, y - 7], [x + 18, y], [x + 22, y - 6], [x + 25, y + 2]], "rgb(255,195,40)");
+fillPolygon(Array.of(Array.of(x + 11, y + 2), Array.of(x + 14, y - 7), Array.of(x + 18, y), Array.of(x + 22, y - 6), Array.of(x + 25, y + 2)), "rgb(255,195,40)");
 } else if (detail === "ANTENNA") {
 ctx.strokeStyle = "rgb(80,90,100)"; ctx.lineWidth = 2;
 ctx.beginPath(); ctx.moveTo(x + w / 2, y); ctx.lineTo(x + w / 2, y - 8); ctx.stroke();
 fillOval(x + w / 2 - 3, y - 11, 6, 6, "red");
 } else if (detail === "GEM") {
-fillPolygon([[x + 11, y + 6], [x + 17, y + 4], [x + 14, y + 11]], "rgba(255,255,255,0.63)");
+fillPolygon(Array.of(Array.of(x + 11, y + 6), Array.of(x + 17, y + 4), Array.of(x + 14, y + 11)), "rgba(255,255,255,0.63)");
 } else if (detail === "WOLF") {
-fillPolygon([[x + 10, y + 3], [x + 13, y - 6], [x + 17, y + 2]], "rgb(75,60,50)");
-fillPolygon([[x + 18, y + 2], [x + 21, y - 6], [x + 24, y + 3]], "rgb(75,60,50)");
+fillPolygon(Array.of(Array.of(x + 10, y + 3), Array.of(x + 13, y - 6), Array.of(x + 17, y + 2)), "rgb(75,60,50)");
+fillPolygon(Array.of(Array.of(x + 18, y + 2), Array.of(x + 21, y - 6), Array.of(x + 24, y + 3)), "rgb(75,60,50)");
 }
 }
 function drawBird(x, y, w, h, skinIdx, scale = 1) {
-const s = skins[skinIdx];
+const s = skins.at(skinIdx);
 ctx.save();
 ctx.translate(x + w / 2, y + h / 2);
 if (scale === 1) ctx.rotate(birdAngle);
 ctx.scale(scale, scale);
 ctx.translate(-(x + w / 2), -(y + h / 2));
-fillPolygon([[x + 2, y + 9], [x - 4, y + 6], [x - 3, y + 15], [x + 3, y + 14]], s.wing);
-strokePolygon([[x + 2, y + 9], [x - 4, y + 6], [x - 3, y + 15], [x + 3, y + 14]], "rgb(45,35,25)", 1.5);
+const tail = Array.of(Array.of(x + 2, y + 9), Array.of(x - 4, y + 6), Array.of(x - 3, y + 15), Array.of(x + 3, y + 14));
+fillPolygon(tail, s.wing);
+strokePolygon(tail, "rgb(45,35,25)", 1.5);
 fillOval(x, y, w, h, s.body);
 fillOval(x + 4, y + h / 2, w - 8, h / 2 - 2, s.belly);
 fillOval(x + 6, y + 2, w - 14, h / 3, "rgba(255,255,255,0.27)");
 strokeOval(x, y, w, h, "rgb(45,35,25)", 1.5);
-const beak = [[x + w - 3, y + 13], [x + w + 5, y + 16], [x + w - 3, y + 19]];
+const beak = Array.of(Array.of(x + w - 3, y + 13), Array.of(x + w + 5, y + 16), Array.of(x + w - 3, y + 19));
 fillPolygon(beak, "rgb(232,97,1)");
 strokePolygon(beak, "rgb(45,35,25)", 1.5);
 fillOval(x + 20, y + 3, 10, 10, "#FFF");
@@ -722,7 +724,7 @@ function drawMenuScreen() {
 const isArcade = worldMode === "ARCADE";
 roundRect(homeWorldBtn.x, homeWorldBtn.y, homeWorldBtn.w, homeWorldBtn.h, 12, isArcade ? "rgb(38,95,115)" : "rgb(65,135,55)", "rgba(220,240,245,0.7)", 1.5);
 const cx = homeWorldBtn.x + homeWorldBtn.w / 2, cy = homeWorldBtn.y + 18;
-fillPolygon([[cx - 12, cy], [cx, cy - 10], [cx + 12, cy]], "rgb(225,95,65)");
+fillPolygon(Array.of(Array.of(cx - 12, cy), Array.of(cx, cy - 10), Array.of(cx + 12, cy)), "rgb(225,95,65)");
 ctx.fillStyle = "rgb(245,235,215)"; ctx.fillRect(cx - 8, cy, 16, 12);
 ctx.fillStyle = "rgb(120,80,50)"; ctx.fillRect(cx - 3, cy + 4, 6, 8);
 ctx.font = "bold 9px Arial"; ctx.fillStyle = "#FFF";
@@ -731,7 +733,7 @@ ctx.fillText(lbl, homeWorldBtn.x + (homeWorldBtn.w - ctx.measureText(lbl).width)
 ctx.font = "bold 31px Arial";
 const worldTitle = isArcade ? "АРКАДНЫЙ МИР" : "МИР УРОВНЕЙ";
 drawShadowText(worldTitle, (boardWidth - ctx.measureText(worldTitle).width) / 2, 145);
-const cardBg = isArcade ? "rgba(45,85,90,0.76)" : levels[selectedLevel].cardColor;
+const cardBg = isArcade ? "rgba(45,85,90,0.76)" : levels.at(selectedLevel).cardColor;
 roundRect(26, 175, 308, 215, 20, cardBg, "rgba(255,255,255,0.28)", 1.5);
 ctx.font = "12px Arial"; ctx.fillStyle = "rgb(235,245,245)";
 const hint = "Нажмите на домик слева сверху для смены мира";
@@ -741,9 +743,9 @@ drawRoundedButton({ x: 48, y: 222, w: 264, h: 46 }, "Бесконечно • С
 } else {
 drawRoundedButton(lvlPrevBtn, "<", "rgba(255,255,255,0.2)", "#FFF", 16, true);
 drawRoundedButton(lvlNextBtn, ">", "rgba(255,255,255,0.2)", "#FFF", 16, true);
-const lvl = levels[selectedLevel];
-const isUnl = unlockedLevels[selectedLevel];
-const isDone = completedLevels[selectedLevel];
+const lvl = levels.at(selectedLevel);
+const isUnl = unlockedLevels.at(selectedLevel);
+const isDone = completedLevels.at(selectedLevel);
 const txt = !isUnl ? ${lvl.title} (${lvl.unlockCost} мон.) : ${lvl.title} • Цель: ${lvl.targetScore}${isDone ? " ✓" : ""};
 drawRoundedButton(lvlCenterBtn, txt, !isUnl ? "rgb(165,165,165)" : "rgb(255,232,95)", "rgb(35,35,35)", 11, false);
 ctx.font = "11px Arial"; ctx.fillStyle = "rgba(220,220,220,0.82)";
@@ -762,14 +764,14 @@ roundRect(32, 160, 296, 335, 22, "rgb(34,44,58)", "rgb(235,190,45)", 2);
 ctx.font = "bold 22px Arial";
 const title = "МАГАЗИН СКИНОВ";
 drawShadowText(title, (boardWidth - ctx.measureText(title).width) / 2, 205);
-const s = skins[previewSkin];
+const s = skins.at(previewSkin);
 ctx.font = "bold 15px Arial";
 const sub = ${s.name} (${previewSkin + 1}/${skins.length});
 drawShadowText(sub, (boardWidth - ctx.measureText(sub).width) / 2, 235, "rgb(255,225,95)");
 drawBird(boardWidth / 2 - birdWidth / 2, 298, birdWidth, birdHeight, previewSkin, 1.8);
 drawRoundedButton(shopPrevBtn, "<", "rgba(255,255,255,0.2)", "#FFF", 18, true);
 drawRoundedButton(shopNextBtn, ">", "rgba(255,255,255,0.2)", "#FFF", 18, true);
-const isUnl = unlockedSkins[previewSkin];
+const isUnl = unlockedSkins.at(previewSkin);
 const isSel = currentSkin === previewSkin;
 const canAfford = totalCoins >= s.price;
 let actTxt = "", actBg = "", actFg = "";
@@ -820,8 +822,8 @@ if (Math.floor(score) > arcadeHighScore) {
 arcadeHighScore = Math.floor(score);
 saveProgress();
 }
-} else if (Math.floor(score) >= levels[selectedLevel].targetScore) {
-completedLevels[selectedLevel] = true;
+} else if (Math.floor(score) >= levels.at(selectedLevel).targetScore) {
+completedLevels.splice(selectedLevel, 1, true);
 saveProgress();
 screenState = "LEVEL_COMPLETE";
 }
@@ -847,7 +849,7 @@ screenState = "GAMEOVER";
 }
 function draw() {
 const biome = getCurrentBiome();
-const skyCol = levels[biome].skyColor;
+const skyCol = levels.at(biome).skyColor;
 ctx.fillStyle = skyCol;
 ctx.fillRect(0, 0, boardWidth, boardHeight);
 drawDetailedScenery(skyCol);
@@ -870,7 +872,7 @@ drawShopScreen();
 } else if (screenState === "PLAYING") {
 drawBird(birdX, birdY, birdWidth, birdHeight, currentSkin);
 ctx.font = "bold 34px Arial";
-const scoreText = worldMode === "ARCADE" ? String(Math.floor(score)) : ${Math.floor(score)} / ${levels[selectedLevel].targetScore};
+const scoreText = worldMode === "ARCADE" ? String(Math.floor(score)) : ${Math.floor(score)} / ${levels.at(selectedLevel).targetScore};
 drawShadowText(scoreText, (boardWidth - ctx.measureText(scoreText).width) / 2, 95);
 } else if (screenState === "GAMEOVER" || screenState === "LEVEL_COMPLETE") {
 drawBird(birdX, birdY, birdWidth, birdHeight, currentSkin);
@@ -893,6 +895,5 @@ draw();
 requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-</script>
-</body>
-</html>
+
+
