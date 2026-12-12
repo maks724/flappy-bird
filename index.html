@@ -454,24 +454,6 @@ function drawBird(x, y, w, h, skinIdx, scale = 1) {
     fillOval(-16, -5, 17, 10, s.wing); strokeOval(-16, -5, 17, 10, "rgb(45,35,25)", 1.5);
     ctx.restore(); ctx.restore();
 }
-function drawBird(x, y, w, h, skinIdx, scale = 1) {
-const s = getItem(skins, skinIdx);
-ctx.save();
-ctx.translate(x + w / 2, y + h / 2);
-if (scale === 1) ctx.rotate(birdAngle);
-ctx.scale(scale, scale);
-ctx.translate(-(x + w / 2), -(y + h / 2));
-fillOval(x, y, w, h, s.body);
-fillOval(x + 4, y + h / 2, w - 8, h / 2 - 2, s.belly);
-strokeOval(x, y, w, h, "rgb(45,35,25)", 1.5);
-const beak = Array.of(Array.of(x + w - 3, y + 13), Array.of(x + w + 5, y + 16), Array.of(x + w - 3, y + 19));
-fillPolygon(beak, "rgb(232,97,1)"); strokePolygon(beak, "rgb(45,35,25)", 1.5);
-fillOval(x + 20, y + 3, 10, 10, "#FFF"); strokeOval(x + 20, y + 3, 10, 10, "rgb(45,35,25)", 1.5);
-fillOval(x + 25, y + 5, 4, 5, "#000");
-ctx.save(); ctx.translate(x + 17, y + 14); ctx.rotate(wingAngle);
-fillOval(-16, -5, 17, 10, s.wing); strokeOval(-16, -5, 17, 10, "rgb(45,35,25)", 1.5);
-ctx.restore(); ctx.restore();
-}
 function drawCoin(x, y, size, animated) {
 const pulse = animated ? Math.abs(Math.cos(hoverTick * 0.8)) : 1.0;
 const cw = Math.max(8, size * (0.45 + 0.55 * pulse)), ox = (size - cw) / 2;
